@@ -123,7 +123,7 @@ An event has a complex field, also called `event`. The content of the event fiel
 
 These member fields are represented in the dataset as nested columns. When you read the table into a Spark dataframe, you will notice that the `context` and `event` columns each have nested fields. For example, `df.select("context.course_id")` will select the values for the `course_id` field nested inside the `context` column.
 
-The `schema.txt` file in this repo contains the complete schema of the dataset as of the time of this writing. Notice that a column's nested fields includes every field that has ever been found nested under that column during the processing of the data. This means that for a given `event_type`, there will be many nested fields that you can access without getting an error, but will be `null` because the events of your given `event_type` do not use that event member field.
+The [`schema.txt` file](./schema.txt) in this repo contains the complete schema of the dataset as of the time of this writing. Notice that a column's nested fields includes every field that has ever been found nested under that column during the processing of the data. This means that for a given `event_type`, there will be many nested fields that you can access without getting an error, but will be `null` because the events of your given `event_type` do not use that event member field.
 
 As an example, [the `play_video` event type](https://edx.readthedocs.io/projects/devdata/en/stable/internal_data_formats/tracking_logs.html#play-video-edx-video-played) has only 3 `event` member fields: `code`, `currentTime`, and `id`. You can expect these values to be non-null for events of type `play_video`. However, the other nested fields will be null. 
 
@@ -146,20 +146,20 @@ PII was excluded using some guidelines:
 1. **Exclude data that _could_ have PII.** Even if we do not think a column or event type currently contains PII, we want to avoid including it in case we are wrong, or in case this type of data does include PII in the future. 
 1. **Exclude data that could enable academic dishonesty.** Although this is not PII, we do not want details like problem set content, answer keys, or grading policies to exist in the dataset. 
 
-Implementing these guidelines meant generally excluding certain types of data, such as those listed below. For a complete list of all event types, columns, and member fields that have been removed, see  `pii_removal.md` in this repo.
+Implementing these guidelines meant generally excluding certain types of data, such as those listed below. For a complete list of all event types, columns, and member fields that have been removed, see  [the `pii_removal.md` document](./pii_removal.md) in this repo.
 
-- **Free response text.** There is no way to guarantee that free response text entered by students is free of PII, and finding and obfuscating PII from free response text was outside the scope of the project at this stage. Sources of free response text include: 
+- **Free response text.** There is no way to guarantee that free response text entered by students is free of PII, and finding and obfuscating PII from free response text was outside the scope of the project at this early stage. Sources of free response text include: 
 
     - **Answers submitted by students.** Even though most answers are not free responses, free response answers are possible on the edX platform. For the sake of simplicity, all student responses are excluded, whether they are free response text or not. We have tried to do this so that other information about a student submission is still present, such as number of attempts, related problem ids, and scores. 
     - **Forum content.** Forum posts, comments, etc. have free response text. There are also notifications related to forum activity which quote free response text from posts and comments. We’ve excluded all events related to forum content. 
     - **Student notes.** Students can take notes on the edX platform. We have excluded all events related to student notes. 
     - **Search terms.** We have excluded teams related events, which include events that expose searches users have made on the platform. 
-    - Open response assessment events 
-    - Peer instruction events 
-    - Poll and survey events 
-    - Descriptions of allowances (accommodations) for exams 
+    - **Open response assessment events** 
+    - **Peer instruction events** 
+    - **Poll and survey events** 
+    - Descriptions of **allowances (accommodations) for exams** 
 
-- **URLs.** In cases where we can’t guarantee that the URL associated with the event is always an internal edX course URL, or where an edX URL may lead to PII, we have excluded the URL. Some examples: 
+- **URLs.** In cases where we can’t guarantee that the URL associated with the event is always an internal EdX course URL, or where an EdX URL itself may expose PII, we have excluded the URL. Some examples: 
 
     - **Referrer URLs.** The referrer URL often turned out to be a personal LinkedIn profile page, for example, which can identify a user. 
     - **Course completion certificate URLs.** These lead directly to a page that exposes the learner’s full name. 
@@ -167,5 +167,5 @@ Implementing these guidelines meant generally excluding certain types of data, s
     - **Instructor report download URLs.** When instructors generate a report on the dashboard, an event is logged which includes a signed URL to the report data. We have excluded all events related to instructor report generation. 
     - **Vocareum URLs.** Many courses use this third-party tool to allow learners to write code and submit it for grading. The tool is launched through an LTI integration, and we have excluded the “launch URLs” from events related to the use of these tools. 
 
-- **Question content.** Clickstream data is not a good way to understand or construct the content of the course. Even so, some event types include the question that the student answered. We have kept the ids of those questions but have excluded the actual question content. 
+- **Question content.** Clickstream data is not a good way to understand or construct the content of the course. Even so, some event types include the HTML markup of the question that the student answered. We have kept the ids of those questions but have excluded the actual question content. 
 - **Policy information.** Information related to a course’s grading policy is excluded. You can still see many events related to calculating a student’s grade, including the actual grades and scores. 
