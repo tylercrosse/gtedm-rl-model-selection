@@ -41,8 +41,7 @@ Once you have been notified that you have been granted access to the dataset:
 ### 4. Querying the data
 Once you have the data, you can use the sample notebook `query_downloaded_data.ipynb` to get started querying the data.
 
-1. Navigate to the project root and make sure that the
-the `edx-clickstream` Python environment has been activated.
+1. Navigate to the project root and make sure that the `edx-clickstream` Python environment has been activated.
 1. Start up Jupyter Lab: `jupyter lab`. This should open up the Jupyter environment on `localhost:8888` of your web browser.
 1. In Jupyter Lab, navigate to the `query_downloaded_data` notebook and run it.
 1. You should see the samples queries succeed. You can replace these queries with your own code to research the dataset.
