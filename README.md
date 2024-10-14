@@ -94,7 +94,7 @@ Research that is primarily about course content is not well supported by this da
 
 ### What types of events can you find in the dataset? 
 
-EdX’s documentation divides the event types into two main categories: Student Events and Course Team Events. It puts the student events into categories such as: 
+EdX’s documentation divides the event types into two main categories: Student Events and Course Team Events. [It puts the student events into categories](https://edx.readthedocs.io/projects/devdata/en/stable/internal_data_formats/tracking_logs.html#student-event-types) such as: 
 
 - Enrollment Events 
 - Navigational Events 
@@ -115,7 +115,7 @@ The dataset is stored as a single Delta Table backed by gzipped parquet files. I
 
 ### Data schema
 
-Each row of this table is an **event**: a record of an action that a user took for a specific course at a specific time. The schema of an event [is well documented here] (https://edx.readthedocs.io/projects/devdata/en/stable/internal_data_formats/tracking_logs.html#student-event-types). An event has several straightforward fields and one complex field. The straightforward fields include user_id, time, event_source (browser or server), context (a dictionary of data that has common fields for all events, such as `context.course_id`), and event_type. There are dozens of types of events in the dataset, each with its own event_type. 
+Each row of this table is an **event**: a record of an action that a user took for a specific course at a specific time. The schema of an event [is well documented here](https://edx.readthedocs.io/projects/devdata/en/stable/internal_data_formats/tracking_logs.html). An event has several straightforward fields and one complex field. The straightforward fields include user_id, time, event_source (browser or server), context (a dictionary of data that has common fields for all events, such as `context.course_id`), and event_type. There are dozens of types of events in the dataset, each with its own event_type. 
 
 An event has a complex field, also called `event`. The content of the event field is different for each event type. This value will consist of one or more nested fields, and it can be nested several levels deep. Some nested fields contain maps of arbitrarily-named fields, while others have consisent schema across all instances of the same event type. In general you can expect that all events of the same `event_type` will have the same set of `event` member fields as documented by EdX. The overall schema for the dataset's `event` column is a superset of all of these possible member fields.
 
@@ -138,7 +138,7 @@ The dataset includes many event types which are not covered in EdX’s documenta
 ## <a id="pii-removal"></a> PII removal
 [Back to top](#top)
 
-Data has been excluded from this dataset to avoid exposing personally identifying information (PII) about our users. For this reason, you may find that an event type you see in the edX documentation is not present in the dataset. If your research requires data which may include PII, you will have to go through a different process to get permission to access the original data before PII was removed, and you may need to do engineering work in order to unearth the data you need. 
+Data has been excluded from this dataset to avoid exposing personally identifiable information (PII) about our users. For this reason, you may find that an event type you see in the edX documentation is not present in the dataset. If your research requires data which may include PII, you will have to go through a different process to get permission to access the original data before PII was removed, and you may need to do engineering work in order to unearth the data you need. 
 
 PII was excluded using some guidelines: 
 
