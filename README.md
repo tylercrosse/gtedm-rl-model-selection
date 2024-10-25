@@ -27,9 +27,20 @@ This guide is meant to help researchers:
 ### 1. Setting up your computer
 1. Clone this repo.
 1. Set up your Python environment. Using Anaconda, you can navigate to the project root and run this command: `conda env create -f environment.yml`
-1. This should create a new environment named `edx-clickstream`
-1. Activate the environment: `conda activate edx-clickstream`.
+1. This should create a new environment named `edx-research-base`
+1. Activate the environment: `conda activate edx-research-base`.
 1. Create a `data` directory on the project root. This is where the downloaded dataset will go. Note that the size of the dataset is about **600 MB** at the time of this writing.
+
+#### Troubleshooting the environment setup
+
+- The `environment.yml` file has specific dependencies for `osx64` machines. If you are using a different OS, you can try building the environment from the `no-builds-environment.yml` file instead. This file does not specify exact build versions and may help if you are getting `ResolvePackageNotFound` errors.
+- Another approach could be to create the environment manually:
+
+1. Create a fresh, empty environment using python 3.11.9: `conda create -n "edx-research-base" python=3.11.9`
+1. Install the following packages (`conda install <package name>`)
+    - `jupyterlab`
+    - `pyspark`
+    - `delta-spark`
 
 
 ### 2. Gaining permission
