@@ -42,7 +42,7 @@ This guide is meant to help researchers:
     - `pyspark`
     - `delta-spark`
 
-If this doesn't work for you, you can try running the notebook from the official Delta Docker conntainer. [See instructions at the end of this doc](#docker)
+If this doesn't work for you, you can try running the notebook from the official Delta Docker container. [See instructions at the end of this doc](#docker)
 
 
 ### 2. Gaining permission
@@ -204,11 +204,10 @@ docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(pwd):/o
 # For Apple Silicon
 docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(pwd):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest_arm64 
 ```
-Per the instructions:
 
-4. Running the above command gives a JupyterLab notebook URL. Copy that URL and visit it in a web browser.
-5. You should be able to navigate to the `/edx-research-base` directory in Jupyter Lab and run the `query_downloaded_table` notebook.
-6. When you are finished, you can hit Ctrl-C to stop the notebook and the container.
+5. Running the above command gives a JupyterLab notebook URL. Copy that URL and visit it in a web browser.
+6. You should be able to navigate to the `/edx-research-base` directory in Jupyter Lab and run the `query_downloaded_table` notebook.
+7. When you are finished, you can hit Ctrl-C to stop the notebook and the container.
 
 Note: The argument `-v $(pwd):/home/edx-research-base/` maps your current working directory in the host machine (your computer) to the `/opt/spark/work-dir/edx-research-base` directory in the container.
 
