@@ -42,6 +42,8 @@ This guide is meant to help researchers:
     - `pyspark`
     - `delta-spark`
 
+If this doesn't work for you, you can try running the notebook from the official Delta Docker conntainer. [See instructions at the end of this doc](#docker)
+
 
 ### 2. Gaining permission
 1. If you don't have one alraedy, create a free Azure account **using your GT email address**
@@ -180,3 +182,33 @@ Implementing these guidelines meant generally excluding certain types of data, s
 
 - **Question content.** Clickstream data is not a good way to understand or construct the content of the course. Even so, some event types include the HTML markup of the question that the student answered. We have kept the ids of those questions but have excluded the actual question content. 
 - **Policy information.** Information related to a course’s grading policy is excluded. You can still see many events related to calculating a student’s grade, including the actual grades and scores. 
+
+### <a id="docker"></a> Local Docker setup
+
+Another option for runinng the code is to pull the official [Delta docker image](https://github.com/delta-io/delta-docker?tab=readme-ov-file#docker-hub) and run this container on your machine.
+
+1. [Install Docker Engine](https://docs.docker.com/engine/install/) on your machine and start the application 
+2.  Download the image (this may take some time):
+
+- `docker pull deltaio/delta-docker:latest` for standard Linux docker
+- `docker pull deltaio/delta-docker:latest_arm64` for Macs with Apple Silicon (M1, M2, M3, etc.)
+
+3. Navigate to the root of this repo. This is important so that you can map the container file system to the directories that hold the data and the notebook. For this to work, make sure you download the data to a directory called `data` in the project root.
+1. Run the docker container:
+
+```
+# For Standard Container
+
+docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(pwd):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest 
+
+# For Apple Silicon
+docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(pwd):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest_arm64 
+```
+Per the instructions:
+
+4. Running the above command gives a JupyterLab notebook URL. Copy that URL and visit it in a web browser.
+5. You should be able to navigate to the `/edx-research-base` directory in Jupyter Lab and run the `query_downloaded_table` notebook.
+6. When you are finished, you can hit Ctrl-C to stop the notebook and the container.
+
+Note: The argument `-v $(pwd):/home/edx-research-base/` maps your current working directory in the host machine (your computer) to the `/opt/spark/work-dir/edx-research-base` directory in the container.
+
