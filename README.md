@@ -194,7 +194,7 @@ Another option for runinng the code is to pull the official [Delta docker image]
 - `docker pull deltaio/delta-docker:latest_arm64` for Macs with Apple Silicon (M1, M2, M3, etc.)
 
 3. Navigate to the root of this repo. This is important so that you can map the container file system to the directories that hold the data and the notebook. For this to work, make sure you download the data to a directory called `data` in the project root.
-1. Run the docker container:
+4. Run the docker container:
 
 ```
 # For Standard Container
