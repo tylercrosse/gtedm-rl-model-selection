@@ -63,18 +63,19 @@ Another option for runinng the code is to pull the official [Delta docker image]
 
 4. Run the docker container
 
-    - For Mac (Intel) and Linux machines:
+    #### For Mac (Intel) and Linux machines:
     ```
     docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(pwd):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest
     ```
-    - For Windows machines:
-    ```
-    docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(.):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest
-    ```
-    - For Mac (Apple Silicon):
+    #### For Mac (Apple Silicon):
     ```
     docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(pwd):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest_arm64 
     ```
+    #### For Windows machines:
+    ```
+    docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(.):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest
+    ```
+    
 
 5. Running the command starts up Jupyter Lab in the container and prints a notebook URL to the console. Copy that URL and visit it in a web browser.
 6. In Jupyter lab in your browser, navigate to the `edx-research-base` directory. You should see the `data` directory and the `query_downloaded_data` sample notebook.
