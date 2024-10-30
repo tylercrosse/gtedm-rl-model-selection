@@ -47,7 +47,7 @@ There are two ways to set up a local environment to analyze the dataset: **runni
 1. Activate the environment: `conda activate edx-research-base`.
 1. Start up Jupyter Lab: `jupyter lab`. This should open up the Jupyter environment on `localhost:8888` of your web browser.
 
-Note that the `environment.yml` file list specific dependencies and builds that may not be available on your OS. If you are getting `ResolvePackageNotFound` errors, you can try building the environment from the `no-builds-environment.yml` file instead. This file does not specify exact build versions.
+Note that the `environment.yml` file lists specific dependencies and builds that may not be available on your OS. If you are getting `ResolvePackageNotFound` errors, you can try building the environment from the `no-builds-environment.yml` file instead. This file does not specify exact build versions.
 
 #### Running in a Docker container
 
