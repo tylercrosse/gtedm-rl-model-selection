@@ -31,11 +31,11 @@ This guide is meant to help researchers:
 1. Contact a dataset administrator (Nick Lytle or Thomas Trask) to request access. Include your GT email address in the request.
 1. Once you have been notified that you have been granted access to the dataset, [Download the Azure Storage Explorer](https://azure.microsoft.com/en-us/products/storage/storage-explorer/#Download-4) desktop app to your computer.
 1. Open Azure Storage Explorer and log in, using your Azure account for your GT email address.
-1. In the left-hand Explorer pane, find the subscription (key icon) for the dataset. 
-1. In the left-hand pane, expand the key icon to find the storage location of the dataset: `Storage Accounts` > `synapseedxmbdl` > `Blob Containers` > `edx`
+1. In the left-hand Explorer pane, find the `CoC - Production` subscription (key icon) for the dataset. 
+1. In the left-hand pane, expand the key icon to find the storage location of the dataset: `Storage Accounts` > `edxclickstreamdl` > `Blob Containers` > `edx`
 
     ![Screen shot of Azure Storage Explorer navigation](./storage_explorer_01.png)
-1. You should now see the `silver` folder in the right-hand pane. Right click and download it. Save it to the `data` directory you created earlier.
+1. You should now see the `silver` folder in the right-hand pane. Right click and download it. (Choose `Download...` rather than `Download All...`.) Save it to the `data` directory you created earlier.
 
 ### 2. Setting up your environment
 
