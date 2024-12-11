@@ -158,7 +158,7 @@ The course is offered both as a MOOC which is open to the public, and as an on-c
 
 ### Exams and problem sets
 
-The course exams are timed and (to a limited extent) proctored. Unless an accomodation has been granted, learners get only one attempt on an exam. Exams can include multiple choice questions as well as auto-graded coding exercises.
+The course exams are timed and (for on campus users only) proctored. Unless an accomodation has been granted, learners get only one attempt on an exam. Exams can include multiple choice questions as well as auto-graded coding exercises.
 
 The course also contains many problem sets and coding exercises that go along with the video and text content. Because these are meant to be formative assessments (learning opportunities rather than evaluations), learners have **unlimited attempts** for these problem sets. This is good to keep in mind when desigining predictive models around performance on problem sets. You can expect that nearly all learners will eventually record a score of 100% on a problem set. However, the dataset contains the history of a learner's attempts on a given problem set, so you may want to consider metrics such as number of attempts, score on the initial attempt, and so on.
 
