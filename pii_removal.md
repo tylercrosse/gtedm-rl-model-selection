@@ -25,6 +25,12 @@ Any event types with the following prefixes:
 - `edx.special_exam.practice.allowance` 
 - `edx.special_exam.timed.allowance` 
 
+## Excluded `context` member fields
+
+These columns are nested inside the `context` column for some events, and ar excluded from the dataset:
+
+- `ip`
+
 ## Excluded `event` member fields
 
 These columns are nested inside the `event` column for some events, and are excluded from the dataset: 
@@ -46,4 +52,13 @@ These columns are nested inside the `event` column for some events, and are excl
 - `search_text` 
 - `grading_policy_hash` (SHA-1 of grading policy) 
 - `launch_url` (vocareum urls) 
-- `notification_metadata` (contains usernames and user entered text) 
+- `notification_metadata` (contains usernames and user entered text)
+- `body`
+- `corrected_text`
+- `query`
+- `search_term`
+- `target_username`
+- `title`
+- `title_truncated`
+- `url_name`
+- `username`
