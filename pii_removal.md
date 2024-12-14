@@ -35,30 +35,30 @@ These columns are nested inside the `context` column for some events, and ar exc
 
 These columns are nested inside the `event` column for some events, and are excluded from the dataset: 
 
+- `allowance_key` (exam accommodation description) 
+- `allowance_user_id`
+- `allowance_value` 
 - `answers` (includes free response text) 
-- `state` (includes free response text) 
-- `new_state` (includes free response text) 
-- `old_state` (includes free response text) 
-- `submission` (includes free response text) 
-- `review_video_url` (link to record of proctored exam) 
-- `report_url` (link to instructor dashboard report download) 
+- `body` (includes free response text) 
 - `certificate_id` (id to user's completion certificate, can construct full URL from this) 
 - `certificate_url` (completion certificate URL) 
-- `generation_mode` (related to certificate events) 
+- `corrected_text` (includes free response text)
 - `enrollment_mode` (as above) 
-- `allowance_value` (exam accommodation description) 
-- `allowance_user_id`
-- `allowance_key` 
-- `search_text` 
+- `generation_mode` (related to certificate events) 
 - `grading_policy_hash` (SHA-1 of grading policy) 
 - `launch_url` (vocareum urls) 
+- `new_state` (includes free response text) 
 - `notification_metadata` (contains usernames and user entered text)
-- `body`
-- `corrected_text`
-- `query`
-- `search_term`
+- `old_state` (includes free response text) 
+- `query` (includes free response text)
+- `report_url` (link to instructor dashboard report download) 
+- `review_video_url` (link to record of proctored exam) 
+- `search_term` (includes free response text)
+- `search_text` (includes free response text)
+- `state` (includes free response text) 
+- `submission` (includes free response text) 
 - `target_username`
-- `title`
-- `title_truncated`
+- `title_truncated` (includes free response text)
+- `title` (includes free response text)
 - `url_name`
 - `username`
