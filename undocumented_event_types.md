@@ -21,7 +21,7 @@ The dataset includes many event types which are not covered in edX’s documenta
 | edx.bi.video.subsection.bulkdownload.requested | code, course_section, course_subsection, number_of_videos |
 | edx.bi.video.transcript.language.selected | code, current_time, module_id |
 | edx.cohort.user_add_requested | user_id, cohort_name, cohort_id |
-| edx.completion.block_completion.changed | course_id, block_id, modified, block_type, created |
+| edx.completion.block_completion.changed | completion, course_id, block_id, modified, block_type, created |
 | edx.course.grade.now_failed | course_id, event_transaction_type,event_transaction_id |
 | edx.course.grade.now_passed | course_id, event_transaction_type,event_transaction_id |
 | edx.course.home.resume_course.clicked | event_type, url |
