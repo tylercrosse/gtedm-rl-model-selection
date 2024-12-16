@@ -26,7 +26,7 @@ This guide is meant to help researchers:
 
 ### 1. Downloading the data
 1. Clone this repo.
-1. Create a `data` directory in the project root. This is where the downloaded dataset will go. Note that the size of the dataset is about **750 MB** at the time of this writing.
+1. Create a `data` directory in the project root. This is where the downloaded dataset will go. Note that the size of the dataset is about **2.1 GB** at the time of this writing.
 1. If you don't have one already, create a free Azure account **using your GT email address**
 1. Contact a dataset administrator (Nick Lytle or Thomas Trask) to request access. Include your GT email address in the request.
 1. Once you have been notified that you have been granted access to the dataset, [Download the Azure Storage Explorer](https://azure.microsoft.com/en-us/products/storage/storage-explorer/#Download-4) desktop app to your computer.
