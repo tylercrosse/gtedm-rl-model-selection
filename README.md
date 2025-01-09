@@ -73,7 +73,7 @@ Another option for runinng the code is to pull the official [Delta docker image]
     ```
     #### For Windows machines:
     ```
-    docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v $(.):/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest
+    docker run --name delta_quickstart --rm -it -p 8888-8889:8888-8889  -v %cd%:/opt/spark/work-dir/edx-research-base/ deltaio/delta-docker:latest
     ```
     
 
