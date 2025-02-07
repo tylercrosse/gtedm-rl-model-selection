@@ -1,4 +1,6 @@
 data/
 .ipynb_checkpoints/
 spark-warehouse/
-.DS_Store
+spark/
+hadoop/
+.vs/
