@@ -41,13 +41,37 @@ This guide is meant to help researchers:
 
 There are two ways to set up a local environment to analyze the dataset: **running natively** (installing dependencies directly in a Python env on your machine) or running in **a Docker container**.
 
-#### Running natively
+#### Running in Anaconda
 1. Set up your Python environment. Using Anaconda, you can navigate to the project root and run this command: `conda env create -f environment.yml`
 1. This should create a new environment named `edx-research-base`
 1. Activate the environment: `conda activate edx-research-base`.
 1. Start up Jupyter Lab: `jupyter lab`. This should open up the Jupyter environment on `localhost:8888` of your web browser.
 
 Note that the `environment.yml` file lists specific dependencies and builds that may not be available on your OS. If you are getting `ResolvePackageNotFound` errors, you can try building the environment from the `no-builds-environment.yml` file instead. This file does not specify exact build versions.
+
+#### Running in Windows/VSCode
+Running the project natively in Windows through VSCode requires a working Hadoop & Spark installation.  Theses 
+The below instructiosn assume a base windows installation on a C:\ drive and the expectation that you'll create a local copy of hadoop within the edx_research_base project refernced as `project_base`.  .  Adjust accordingly as needed.  
+
+##### Installing Apache Spark
+1.[ Download Spark 3.5.4 from here](https://spark.apache.org/downloads.html).  Extract its content to `(project_base)/spark`
+
+##### Installing Hadoop
+1. [ Download Hadoop  3.4.0 from here.](https://hadoop.apache.org/release/3.4.0.html).  Extract its contents to `(project_base)/hadoop`
+1. [ Download Hadoop WinUtils ](https://github.com/kontext-tech/winutils). Extract the contents of `hadoop-3.4.0-win10-x64/bin` to `(project_base)/hadoop/bin`, replacing files as needed
+1. Copy `(project_base)/hadoop/bin/hadoop.dll' to `c:\windows\system32`
+1. Set the **HADOOP_HOME** environmental variable to the full path to '(project_base/hadoop'
+1. Add the full path to `(project_base)/hadoop/bin` to the **PATH** environmental variable
+
+This is what my project_root looks like once everything is installed:
+
+
+##### Installing Delta
+1. Open the project in VSCode
+1. Run the command `pip install delta-spark`
+
+##### Runnign the project
+You should be able to run the `query_download_table.py` file directly now, which is the consolidated code from the `query_download_table.ipynb` jupyter notebook.
 
 #### Running in a Docker container
 
