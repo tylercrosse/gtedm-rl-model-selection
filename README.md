@@ -25,6 +25,7 @@ This guide is meant to help researchers:
 [Back to top](#top)
 
 ### 1. Downloading the data
+#### 1. Accessing the clicstream data
 1. Clone this repo.
 1. Create a `data` directory in the project root. This is where the downloaded dataset will go. Note that the size of the dataset is about **2.1 GB** at the time of this writing.
 1. If you don't have one already, create a free Azure account **using your GT email address**
@@ -37,6 +38,26 @@ This guide is meant to help researchers:
     ![Screen shot of Azure Storage Explorer navigation](./storage_explorer_01.png)
 1. You should now see the `silver` folder in the right-hand pane. Right click and download it. (Choose `Download...` rather than `Download All...`.) Save it to the `data` directory you created earlier.
 
+#### 2. Accessing the Course Structure data
+
+First, reach out to the edx Research Group Administrators (Tom/Nick/Mike) to request access to the dataset (access is controlled by a different group).   
+##### Connecting to the dataset
+You need to be on GT's VPN to make any connection to the course structure dataset.  
+
+- Download the GlobalProtect VPN Client from  [https://vpn.gatech.edu/global-protect/portal/portal.esp](https://vpn.gatech.edu/global-protect/portal/portal.esp)  and connect to the GT VPN ([vnp.gatech.edu](http://vnp.gatech.edu/)) using your GT username/password
+##### Browsing the dataset
+To browse the dataset:  
+-   [Download PgAdmin](https://www.pgadmin.org/download/)  (or your preferred PostGres SQL tool)
+-   Connect to the GT MOOC AWS instance:
+    -   url:  [gatechmoocs.cjlu8nfb8vh0.us-east-1.rds.amazonaws.com](http://gatechmoocs.cjlu8nfb8vh0.us-east-1.rds.amazonaws.com/)
+    -   username: your GT Username
+    -   password: the password Stuart messaged you via Teams
+##### Using with Python
+To connect (and run queries) via Python:  
+
+-   We have some very basic interface code here: [https://github.gatech.edu/edx-clickstream/edx_base_psql_client](https://github.gatech.edu/edx-clickstream/edx_base_psql_client)
+-   Set up your .env file using the guide on the github repo above
+-   
 ### 2. Setting up your environment
 
 There are two ways to set up a local environment to analyze the dataset: **running natively** (installing dependencies directly in a Python env on your machine) or running in **a Docker container**.
