@@ -44,7 +44,7 @@ First, reach out to the edx Research Group Administrators (Tom/Nick/Mike) to req
 ##### Connecting to the dataset
 You need to be on GT's VPN to make any connection to the course structure dataset.  
 
-- Download the GlobalProtect VPN Client from  [https://vpn.gatech.edu/global-protect/portal/portal.esp](https://vpn.gatech.edu/global-protect/portal/portal.esp)  and connect to the GT VPN ([vnp.gatech.edu](http://vnp.gatech.edu/)) using your GT username/password
+- Download the GlobalProtect VPN Client from  [https://vpn.gatech.edu/global-protect/portal/portal.esp](https://vpn.gatech.edu/global-protect/portal/portal.esp)  and connect to the GT VPN ([vpn.gatech.edu](http://vpn.gatech.edu/)) using your GT username/password
 ##### Browsing the dataset
 To browse the dataset:  
 -   [Download PgAdmin](https://www.pgadmin.org/download/)  (or your preferred PostGres SQL tool)
