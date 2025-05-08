@@ -1,4 +1,4 @@
-# <a id="top"></a> EdX Clickstream Data: Guide for Researchers
+# <a id="top"></a> EdX Clickstream Data: Starter Research Project
 
 ## Contents
 
@@ -9,17 +9,6 @@
 1. [Data pipeline and schema](#data-pipeline-and-schema)
 1. [Undocumented event types](#undocumented-event-types)
 1. [PII removal](#pii-removal)
-
-
-## Overview
-This guide is meant to help researchers:
-
-- get access to the Edx Clickstream dataset
-- get started querying this data on their own computer
-- understand the courses represented in the dataset
-- understand the dataset's structure and uses
-- know how to contribute and report problems
-
 
 ## <a id="getting-started"></a> Getting started
 [Back to top](#top)
