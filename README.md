@@ -35,49 +35,7 @@ Please refer to [Setup guide: researchers](https://github.gatech.edu/edx-clickst
 ## <a id="about-the-courses"></a> About the courses
 [Back to top](#top)
 
-### Courses offered and course ids
-
-The dataset includes events from the CS-1301 series of courses hosted on the edX platform. CS 1301 is an Introduction to Python Programming course offered both to the public (as a MOOC) and to Georgia Tech undergrads (as an on-campus course). The university has offered several different instances of this course between 2021 and now. Each instance has its own id, which is found in the `context.course_id` field in the data.
-
-Course_ids are structured to contain a `course code` (`CS1301`, `CS1301xI`, etc.) and a `term code` (`1T2021a`, `2T2022`, etc.). You can infer the year, term, and modality (on-campus or online).
-
-- For **online** courses, the course code is appended with `xI`, `xII`, or `xIII`, or `xIV`. This is because the online course is divided into four subcourses on the edX platform.
-- The **year** is given in the term code
-- The **term** is as follows:
-    - `1Txxxxa`: Spring
-    - `2Txxxx`: Summer
-    - `2Txxxxa`: Fall
-- Online courses are open for the entire year and are not limited to a single academic term.
-
-The table below shows the `course_id`s for 2021 and 2022. At this time the dataset includes courses offered up to June 2024.
-
-|course id|year|term|modality|
-|----|----|----|----|
-|course-v1:GTx+CS1301+1T2021a|2021|Spring|on campus|
-|course-v1:GTx+CS1301+2T2021|2021|Summer|on campus|
-|course-v1:GTx+CS1301+2T2021a|2021|Fall|on campus|
-|course-v1:GTx+CS1301+1T2022a|2022|Spring|on campus|
-|course-v1:GTx+CS1301+2T2022|2022|Summer|on campus|
-|course-v1:GTx+CS1301xI+1T2021|2021|n/a|online|
-|course-v1:GTx+CS1301xII+1T2021|2021|n/a|online|
-|course-v1:GTx+CS1301xIII+1T2021|2021|n/a|online|
-|course-v1:GTx+CS1301xIV+1T2021|2021|n/a|online|
-|course-v1:GTx+CS1301xI+1T2022|2022|n/a|online|
-|course-v1:GTx+CS1301xII+1T2022|2022|n/a|online|
-|course-v1:GTx+CS1301xIII+1T2022|2022|n/a|online|
-|course-v1:GTx+CS1301xIV+1T2022|2022|n/a|online|
-
-### Online vs on campus modalities
-
-The course is offered both as a MOOC which is open to the public, and as an on-campus course for Georgia Tech undergrads. In both cases, students use the same content and assessments on the edX platform. On campus students may make use of additional platforms such as Canvas and Slack, but edX is still the primary way the course is delivered. Online students can take the course for free or for a fee. Paying online students are able to take the course exams and can receive a certificate. Free online students do not have access to exams or certificates.
-
-### Exams and problem sets
-
-The course exams are timed and (for on campus users only) proctored. Unless an accomodation has been granted, learners get only one attempt on an exam. Exams can include multiple choice questions as well as auto-graded coding exercises.
-
-The course also contains many problem sets and coding exercises that go along with the video and text content. Because these are meant to be formative assessments (learning opportunities rather than evaluations), learners have **unlimited attempts** for these problem sets. This is good to keep in mind when desigining predictive models around performance on problem sets. You can expect that nearly all learners will eventually record a score of 100% on a problem set. However, the dataset contains the history of a learner's attempts on a given problem set, so you may want to consider metrics such as number of attempts, score on the initial attempt, and so on.
-
-The coding assignments are autograded through a third party service, Vocareum, and unfortunately the clickstream data contains very little information on what learners do for these exercises. For example, you will not find the actual code the learner wrote or the specific tests the code passed or failed.
+Please refer to [About CS 1301](https://github.gatech.edu/edx-clickstream/documentation/wiki/About-CS-1301) in the wiki.
 
 
 ## <a id="about-the-data"></a> About the data
