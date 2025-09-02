@@ -5,7 +5,5 @@ spark/
 hadoop/
 .vs/
 .env
-spark/
-*.csv
 __pycache__/
 *.pyc
