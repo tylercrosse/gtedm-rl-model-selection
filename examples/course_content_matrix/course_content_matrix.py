@@ -93,9 +93,11 @@ def get_course_content_matrix(sort_by_structure=True):
     t_numbers = [];
 
     if sort_by_structure:
-        # Function to extract numeric structure like (1.1.1.1)
+        # Function to extract numeric structure from a string
+        # Used primarily to determine what section of a course a piece 
+        # of course content is attached to, e.g. Problem Set 1.2.3, Lecture 4.2: Strings, etc.
         def extract_sort_key(display_name):
-            # Find pattern like (1.2.3.4) at the end of the string
+            # Find arbitrary length pattern like (1.2.3.4 or 5.5) at the end of the string
             match = re.search(r'\((\d+(?:\.\d+)*)\)$', display_name)
             if match:
                 # Convert each number to int for proper numeric sorting
