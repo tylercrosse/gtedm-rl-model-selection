@@ -1,9 +1,9 @@
 data/
 .ipynb_checkpoints/
 spark-warehouse/
-spark/
+/spark/
 hadoop/
 .vs/
 .env
-__pycache__/
-*.pyc
+**/__pycache__/
+**/*.pyc
