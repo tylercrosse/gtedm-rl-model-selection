@@ -1,7 +1,7 @@
 data/
 .ipynb_checkpoints/
 spark-warehouse/
-/spark/
+spark/
 hadoop/
 .vs/
 .env
