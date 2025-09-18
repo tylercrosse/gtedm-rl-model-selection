@@ -5,7 +5,7 @@ import pyspark
 from delta import *
 from delta.tables import * 
 
-PATH_TO_DATA = "./data/events_v2"
+PATH_TO_DATA = "./data/silver/events_v2"
 
 def create_spark_session():
     builder = SparkSession.builder \
@@ -23,7 +23,7 @@ def create_spark_session():
 
 spark = create_spark_session()
 PATH_TO_DATA 
-df = DeltaTable.convertToDelta(spark, "parquet.`D:/Projects/GaTech/edx-research-base-2/data/events`")
+df = DeltaTable.convertToDelta(spark, "parquet.`/Users/tylercrosse/dev/gtedm/edx-research-base/data/silver/events_v2`")
 df = DeltaTable.forPath(spark, PATH_TO_DATA).toDF()
 df.count()
 df.printSchema()
