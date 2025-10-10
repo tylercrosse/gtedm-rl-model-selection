@@ -20,13 +20,13 @@ This guide will help you set up ClickHouse locally using Docker for significantl
 
 ```bash
 # 1. Start ClickHouse
-docker-compose up -d
+docker compose docker-compse.yml up -d
 
-# 2. Load your data
-python setup_clickhouse.py --truncate
+# 2. Load your data (this will take a long time to run, >45 minutes)
+python research/infrastructure/clickhouse/setup_clickhouse.py --truncate
 
 # 3. Test performance
-python test_clickhouse_queries.py
+python research/infrastructure/clickhouse/test_clickhouse_queries.py
 ```
 
 ## 📊 Detailed Setup

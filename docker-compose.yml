@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:24.8
@@ -11,8 +9,14 @@ services:
     volumes:
       - clickhouse_data:/var/lib/clickhouse
       - clickhouse_logs:/var/log/clickhouse-server
-      - ./clickhouse_config.xml:/etc/clickhouse-server/config.xml:ro
-      - ./data/silver/events_v2:/data/events:ro  # Mount your data
+      - type: bind
+        source: ./data/silver/events_v2
+        target: /data/events
+        read_only: true
+      - type: bind
+        source: ./clickhouse_config.xml
+        target: /etc/clickhouse-server/config.xml
+        read_only: true
     environment:
       - CLICKHOUSE_DB=edx_analytics
       - CLICKHOUSE_USER=default
