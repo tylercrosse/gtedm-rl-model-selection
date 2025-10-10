@@ -1,6 +1,5 @@
 data/
 .ipynb_checkpoints/
-spark-warehouse/
 /spark/
 hadoop/
 .vs/
