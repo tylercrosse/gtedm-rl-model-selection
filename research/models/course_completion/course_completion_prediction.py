@@ -648,12 +648,17 @@ def main():
         model, scaler, feature_importance = train_baseline_model(X, y)
 
         # Save results
-        training_df.to_csv("figures/training_data.csv", index=False)
-        feature_importance.to_csv("figures/feature_importance.csv", index=False)
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        project_root = os.path.dirname(os.path.dirname(os.path.dirname(script_dir)))  # Go up to project root
+        results_dir = os.path.join(project_root, "research", "results")
+        os.makedirs(results_dir, exist_ok=True)
+
+        training_df.to_csv(os.path.join(results_dir, "training_data.csv"), index=False)
+        feature_importance.to_csv(os.path.join(results_dir, "feature_importance.csv"), index=False)
 
         print("\n💾 Results saved to:")
-        print("   • figures/training_data.csv")
-        print("   • figures/feature_importance.csv")
+        print("   • research/results/training_data.csv")
+        print("   • research/results/feature_importance.csv")
 
         # Summary
         print("\n🎯 Model Summary:")

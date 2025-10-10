@@ -16,15 +16,13 @@ from pathlib import Path
 
 # Import our modular components
 from .config import config
-from .data.data_loader import create_clickhouse_client, prepare_training_data
-from .features.feature_extractor import extract_user_course_features, get_course_completion_labels_batch
-from .training.model_trainer import (
-    prepare_features_and_labels,
-    train_baseline_model,
-    train_random_forest_model,
-    train_gradient_boosting_model,
-    signal_handler
+from .data.data_loader import (
+    create_clickhouse_client,
+    prepare_training_data,
+    get_course_completion_labels_batch,
 )
+from .features.feature_extractor import extract_user_course_features
+from .training import model_trainer
 
 
 def extract_features_for_training_data(client, training_df: pd.DataFrame, horizon_days: int = None) -> pd.DataFrame:
@@ -48,7 +46,7 @@ def extract_features_for_training_data(client, training_df: pd.DataFrame, horizo
 
     for idx, row in enumerate(training_df.iterrows()):
         # Check for shutdown request
-        if shutdown_requested:
+        if model_trainer.shutdown_requested:
             print(f"\n🛑 Shutdown requested. Processed {idx} of {len(training_df)} pairs.")
             break
 
@@ -74,7 +72,7 @@ def extract_features_for_training_data(client, training_df: pd.DataFrame, horizo
     if training_data:
         df = pd.DataFrame(training_data)
         print(f"✅ Created training dataset with {len(df)} samples")
-        print(f"📈 Completion rate: {df['completion_label'].mean()".3f"}")
+        print(f"📈 Completion rate: {df['completion_label'].mean():.3f}")
         return df
     else:
         print("❌ No valid training samples found")
@@ -84,20 +82,22 @@ def extract_features_for_training_data(client, training_df: pd.DataFrame, horizo
 def save_results(training_df: pd.DataFrame, feature_importance: pd.DataFrame, model_name: str = "baseline"):
     """Save training results and feature importance to files."""
 
-    # Create output directory if it doesn't exist
-    output_dir = Path("./research/notebooks/reports/figures")
-    output_dir.mkdir(parents=True, exist_ok=True)
+    # Create output directory relative to project root
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(script_dir)))  # Go up to project root
+    results_dir = os.path.join(project_root, "research", "results")
+    os.makedirs(results_dir, exist_ok=True)
 
     # Save training data
-    training_path = output_dir / f"training_data_{model_name}.csv"
+    training_path = os.path.join(results_dir, f"training_data_{model_name}.csv")
     training_df.to_csv(training_path, index=False)
 
     # Save feature importance
-    importance_path = output_dir / f"feature_importance_{model_name}.csv"
+    importance_path = os.path.join(results_dir, f"feature_importance_{model_name}.csv")
     feature_importance.to_csv(importance_path, index=False)
 
-    print("
-💾 Results saved to:"    print(f"   • {training_path}")
+    print("\n💾 Results saved to:")
+    print(f"   • {training_path}")
     print(f"   • {importance_path}")
 
 
@@ -118,13 +118,13 @@ def run_full_pipeline(sample_size: int = None, horizon_days: int = None, model_t
 
     print("🚀 Course Completion Prediction Pipeline")
     print("=" * 60)
-    print(f"📊 Sample size: {sample_size","}")
+    print(f"📊 Sample size: {sample_size}")
     print(f"📅 Prediction horizon: {horizon_days} days")
     print(f"🤖 Model type: {model_type}")
 
     # Set up signal handlers for graceful shutdown
-    signal.signal(signal.SIGINT, signal_handler)
-    signal.signal(signal.SIGTERM, signal_handler)
+    signal.signal(signal.SIGINT, model_trainer.signal_handler)
+    signal.signal(signal.SIGTERM, model_trainer.signal_handler)
 
     # Initialize ClickHouse
     clickhouse_client = create_clickhouse_client()
@@ -150,15 +150,15 @@ def run_full_pipeline(sample_size: int = None, horizon_days: int = None, model_t
             return
 
         # Step 3: Prepare features and labels for modeling
-        X, y, feature_columns = prepare_features_and_labels(training_df)
+        X, y, feature_columns = model_trainer.prepare_features_and_labels(training_df)
 
         # Step 4: Train the specified model
         if model_type == "baseline":
-            model, scaler, feature_importance = train_baseline_model(X, y)
+            model, scaler, feature_importance = model_trainer.train_baseline_model(X, y)
         elif model_type == "random_forest":
-            model, scaler, feature_importance = train_random_forest_model(X, y)
+            model, scaler, feature_importance = model_trainer.train_random_forest_model(X, y)
         elif model_type == "gradient_boosting":
-            model, scaler, feature_importance = train_gradient_boosting_model(X, y)
+            model, scaler, feature_importance = model_trainer.train_gradient_boosting_model(X, y)
         else:
             raise ValueError(f"Unknown model type: {model_type}")
 
@@ -166,15 +166,15 @@ def run_full_pipeline(sample_size: int = None, horizon_days: int = None, model_t
         save_results(training_df, feature_importance, model_type)
 
         # Summary
-        print("
-🎯 Pipeline Summary:"        print(f"   • Prediction Horizon: {horizon_days} days")
-        print(f"   • Training Samples: {len(training_df)","}")
+        print("\n🎯 Pipeline Summary:")
+        print(f"   • Prediction Horizon: {horizon_days} days")
+        print(f"   • Training Samples: {len(training_df)}")
         print(f"   • Features Extracted: {len(feature_columns)}")
-        print(f"   • Model Accuracy: {model.score(scaler.transform(X), y)".3f"}")
+        print(f"   • Model Accuracy: {model.score(scaler.transform(X), y):.3f}")
         print(f"   • Top Predictor: {feature_importance.iloc[0]['feature']}")
 
-        print("
-💡 Next Steps:"        print("   • Try different prediction horizons (3, 14, 30 days)")
+        print("\n💡 Next Steps:")
+        print("   • Try different prediction horizons (3, 14, 30 days)")
         print("   • Experiment with different model types")
         print("   • Add course-specific features")
         print("   • Implement temporal cross-validation")

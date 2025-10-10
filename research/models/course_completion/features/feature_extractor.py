@@ -5,7 +5,8 @@ Feature extraction utilities for the course completion prediction model.
 import pandas as pd
 import clickhouse_connect
 from typing import Dict, Optional
-from ...config import config
+from clickhouse_connect.driver.client import Client as ClickHouseClient
+from ..config import config
 
 
 def _categorize_event(event_type: str) -> str:
@@ -24,7 +25,7 @@ def _categorize_event(event_type: str) -> str:
     return "other"
 
 
-def extract_user_course_features_batch(client: clickhouse_connect.ClickHouseClient,
+def extract_user_course_features_batch(client: ClickHouseClient,
                                      user_ids: list,
                                      course_ids: list,
                                      horizon_days: int = 7) -> pd.DataFrame:
@@ -66,7 +67,7 @@ def extract_user_course_features_batch(client: clickhouse_connect.ClickHouseClie
     return events_df
 
 
-def extract_user_course_features(client: clickhouse_connect.ClickHouseClient,
+def extract_user_course_features(client: ClickHouseClient,
                                user_id: str,
                                course_id: str,
                                horizon_days: int = 7) -> Optional[Dict]:

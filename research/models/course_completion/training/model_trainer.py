@@ -12,7 +12,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 from sklearn.metrics import classification_report, roc_auc_score, confusion_matrix
 from sklearn.preprocessing import StandardScaler
-from ...config import config
+from ..config import config
 
 
 # Global flag for graceful shutdown
@@ -88,8 +88,8 @@ def train_baseline_model(X: pd.DataFrame, y: pd.Series) -> Tuple[LogisticRegress
     train_score = model.score(X_train_scaled, y_train)
     test_score = model.score(X_test_scaled, y_test)
 
-    print(f"📊 Train Accuracy: {train_score".3f"}")
-    print(f"📊 Test Accuracy: {test_score".3f"}")
+    print(f"📊 Train Accuracy: {train_score:.3f}")
+    print(f"📊 Test Accuracy: {test_score:.3f}")
 
     # Cross-validation
     y_train_counts = y_train.value_counts()
@@ -99,7 +99,7 @@ def train_baseline_model(X: pd.DataFrame, y: pd.Series) -> Tuple[LogisticRegress
     if cv_folds >= 2:
         cv = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=config.random_state)
         cv_scores = cross_val_score(model, X_train_scaled, y_train, cv=cv, scoring='roc_auc')
-        print(f"📊 CV ROC-AUC ({cv_folds}-fold): {cv_scores.mean()".3f"} ± {cv_scores.std():".3f"")
+        print(f"📊 CV ROC-AUC ({cv_folds}-fold): {cv_scores.mean():.3f} ± {cv_scores.std():.3f}")
     else:
         print("⚠️ Skipping cross-validation due to insufficient minority class samples in the training split.")
 
@@ -156,8 +156,8 @@ def train_random_forest_model(X: pd.DataFrame, y: pd.Series) -> Tuple[RandomFore
     train_score = model.score(X_train_scaled, y_train)
     test_score = model.score(X_test_scaled, y_test)
 
-    print(f"📊 Train Accuracy: {train_score".3f"}")
-    print(f"📊 Test Accuracy: {test_score".3f"}")
+    print(f"📊 Train Accuracy: {train_score:.3f}")
+    print(f"📊 Test Accuracy: {test_score:.3f}")
 
     # Cross-validation
     y_train_counts = y_train.value_counts()
@@ -167,7 +167,7 @@ def train_random_forest_model(X: pd.DataFrame, y: pd.Series) -> Tuple[RandomFore
     if cv_folds >= 2:
         cv = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=config.random_state)
         cv_scores = cross_val_score(model, X_train_scaled, y_train, cv=cv, scoring='roc_auc')
-        print(f"📊 CV ROC-AUC ({cv_folds}-fold): {cv_scores.mean()".3f"} ± {cv_scores.std():".3f"")
+        print(f"📊 CV ROC-AUC ({cv_folds}-fold): {cv_scores.mean():.3f} ± {cv_scores.std():.3f}")
     else:
         print("⚠️ Skipping cross-validation due to insufficient minority class samples in the training split.")
 
@@ -221,8 +221,8 @@ def train_gradient_boosting_model(X: pd.DataFrame, y: pd.Series) -> Tuple[Gradie
     train_score = model.score(X_train_scaled, y_train)
     test_score = model.score(X_test_scaled, y_test)
 
-    print(f"📊 Train Accuracy: {train_score".3f"}")
-    print(f"📊 Test Accuracy: {test_score".3f"}")
+    print(f"📊 Train Accuracy: {train_score:.3f}")
+    print(f"📊 Test Accuracy: {test_score:.3f}")
 
     # Cross-validation
     y_train_counts = y_train.value_counts()
@@ -232,7 +232,7 @@ def train_gradient_boosting_model(X: pd.DataFrame, y: pd.Series) -> Tuple[Gradie
     if cv_folds >= 2:
         cv = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=config.random_state)
         cv_scores = cross_val_score(model, X_train_scaled, y_train, cv=cv, scoring='roc_auc')
-        print(f"📊 CV ROC-AUC ({cv_folds}-fold): {cv_scores.mean()".3f"} ± {cv_scores.std():".3f"")
+        print(f"📊 CV ROC-AUC ({cv_folds}-fold): {cv_scores.mean():.3f} ± {cv_scores.std():.3f}")
     else:
         print("⚠️ Skipping cross-validation due to insufficient minority class samples in the training split.")
 

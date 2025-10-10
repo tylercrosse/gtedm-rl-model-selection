@@ -599,14 +599,18 @@ def main():
         model, scaler, label_encoder, feature_importance = train_grade_prediction_model(X, y)
 
         # Save results
-        training_df.to_csv("figures/grade_training_data.csv", index=False)
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        project_root = os.path.dirname(os.path.dirname(os.path.dirname(script_dir)))  # Go up to project root
+        results_dir = os.path.join(project_root, "research", "results")
+        os.makedirs(results_dir, exist_ok=True)
+        training_df.to_csv(os.path.join(results_dir, "grade_training_data.csv"), index=False)
         if feature_importance is not None:
-            feature_importance.to_csv("figures/grade_feature_importance.csv", index=False)
+            feature_importance.to_csv(os.path.join(results_dir, "grade_feature_importance.csv"), index=False)
 
         print("\n💾 Results saved to:")
-        print("   • figures/grade_training_data.csv")
+        print("   • research/results/grade_training_data.csv")
         if feature_importance is not None:
-            print("   • figures/grade_feature_importance.csv")
+            print("   • research/results/grade_feature_importance.csv")
 
         # Summary
         print("\n🎯 Model Summary:")
