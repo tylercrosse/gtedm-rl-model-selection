@@ -6,7 +6,7 @@ import duckdb
 from pathlib import Path
 
 # %%
-PATH_TO_DATA = "./data/silver/events_v2"
+PATH_TO_DATA = "../../../data/silver/events_v2"
 DUCKDB_EVENTS_VIEW = "events_v2_duckdb"
 DUCKDB_DATA_GLOB = str(Path(PATH_TO_DATA) / "**" / "*.parquet")
 

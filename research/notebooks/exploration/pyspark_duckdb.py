@@ -38,7 +38,7 @@ from pathlib import Path
 # %%
 # TODO: Change this if you downloaded the dataset to a different location
 # NOTE: PLEASE DOWNLOAD AND USE THE events_v2 TABLE ONLY. DO NOT USE events.
-PATH_TO_DATA = "./data/silver/events_v2"
+PATH_TO_DATA = "../../../data/silver/events_v2"
 
 # DuckDB constants point to the same underlying Parquet files maintained by Delta
 DUCKDB_EVENTS_VIEW = "events_v2_duckdb"

@@ -13,7 +13,7 @@ from plotly.subplots import make_subplots
 
 # %%
 # TODO: Change this if you downloaded the dataset to a different location
-PATH_TO_DATA = "./data/silver/events_v2"
+PATH_TO_DATA = "../../../data/silver/events_v2"
 
 # DuckDB constants point to the Delta Lake data
 DUCKDB_EVENTS_VIEW = "events_v2_duckdb"
