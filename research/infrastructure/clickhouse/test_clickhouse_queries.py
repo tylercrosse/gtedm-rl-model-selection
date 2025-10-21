@@ -16,7 +16,7 @@ def create_duckdb_connection():
     try:
         con.sql("INSTALL delta")
         con.sql("LOAD delta")
-        PATH_TO_DATA = "./data/silver/events_v2"
+        PATH_TO_DATA = "../../../data/silver/events_v2"
         DUCKDB_EVENTS_VIEW = "events_v2_duckdb"
         con.sql(f"""
             CREATE OR REPLACE VIEW {DUCKDB_EVENTS_VIEW} AS

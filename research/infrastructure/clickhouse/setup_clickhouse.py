@@ -24,7 +24,7 @@ import clickhouse_connect
 import pandas as pd
 from tqdm import tqdm
 
-DEFAULT_DATA_PATH = "./data/silver/events_v2"
+DEFAULT_DATA_PATH = "../../../data/silver/events_v2"
 DEFAULT_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
 DEFAULT_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
 DEFAULT_USERNAME = os.getenv("CLICKHOUSE_USER", "default")

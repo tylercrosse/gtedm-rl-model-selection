@@ -5,7 +5,7 @@ import pyspark
 from delta import *
 from delta.tables import * 
 
-PATH_TO_DATA = "./data/silver/events_v2"
+PATH_TO_DATA = "../../../data/silver/events_v2"
 
 def create_spark_session():
     builder = SparkSession.builder \

@@ -59,7 +59,7 @@ research/
    # config.py
    CLICKHOUSE_HOST = "your-clickhouse-host"
    CLICKHOUSE_PASSWORD = "your-secure-password"
-   DATA_PATH = "../data/silver/events_v2"
+   DATA_PATH = "../../data/silver/events_v2"
    ```
 
 ## 📊 Running Experiments
@@ -115,7 +115,7 @@ from pathlib import Path
 
 # Connect to data
 con = duckdb.connect()
-data_path = Path("../data/silver/events_v2")
+data_path = Path("../../data/silver/events_v2")
 
 # Query with sampling for exploration
 df = con.execute(f"""

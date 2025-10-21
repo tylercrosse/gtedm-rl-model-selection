@@ -39,11 +39,11 @@ This project investigates dynamic model selection for predicting student engagem
 ## Project Structure
 
 ```
-├── research/                 # Core research modules and notebooks
-│   ├── models/              # Model implementations
+├── research/               # Core research modules and notebooks
+│   ├── models/             # Model implementations
 │   │   ├── course_completion/   # Course completion prediction models
 │   │   └── grade_prediction/    # Grade prediction models
-│   ├── notebooks/           # Jupyter notebooks for analysis
+│   ├── notebooks/          # Jupyter notebooks for analysis
 │   ├── data/               # Data processing utilities
 │   └── results/            # Experimental results and outputs
 ├── data/                   # Clickstream datasets (organized by year/month)
