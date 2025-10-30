@@ -333,6 +333,67 @@ class GRUClassifier(nn.Module):
         return logits
 
 
+class TemporalConvAttention(nn.Module):
+    """Lightweight TCN + attention stack for sequence classification."""
+
+    def __init__(
+        self,
+        input_size: int,
+        conv_channels: int,
+        kernel_size: int,
+        num_layers: int,
+        num_heads: int,
+        num_classes: int,
+        dropout: float = 0.2,
+    ):
+        super().__init__()
+
+        conv_blocks = []
+        in_channels = input_size
+        dilation = 1
+        for _ in range(num_layers):
+            conv = nn.Conv1d(
+                in_channels=in_channels,
+                out_channels=conv_channels,
+                kernel_size=kernel_size,
+                padding="same",
+                dilation=dilation,
+            )
+            conv_blocks.append(
+                nn.Sequential(
+                    conv,
+                    nn.ReLU(),
+                    nn.Dropout(dropout),
+                    nn.BatchNorm1d(conv_channels),
+                )
+            )
+            in_channels = conv_channels
+            dilation *= 2
+
+        self.conv_stack = nn.Sequential(*conv_blocks)
+        self.attention = nn.MultiheadAttention(
+            embed_dim=conv_channels,
+            num_heads=num_heads,
+            batch_first=True,
+            dropout=dropout,
+        )
+        self.norm = nn.LayerNorm(conv_channels)
+        self.dropout = nn.Dropout(dropout)
+        self.fc = nn.Linear(conv_channels, num_classes)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # x: (batch, seq_len, features)
+        conv_input = x.transpose(1, 2)  # (batch, features, seq_len)
+        conv_output = self.conv_stack(conv_input)  # (batch, channels, seq_len)
+        conv_output = conv_output.transpose(1, 2)  # (batch, seq_len, channels)
+
+        attn_output, _ = self.attention(conv_output, conv_output, conv_output)
+        attn_output = self.norm(attn_output + conv_output)
+        pooled = attn_output.mean(dim=1)
+        logits = self.fc(self.dropout(pooled))
+        return logits
+
+
 def _to_tensor_dataset(
     X: np.ndarray, y: np.ndarray
 ) -> TensorDataset:
@@ -346,14 +407,20 @@ def train_sequence_model(
     y: np.ndarray,
     label_encoder: LabelEncoder,
     *,
+    architecture: str = "gru",
     num_epochs: int = 20,
     batch_size: int = 64,
     learning_rate: float = 1e-3,
     hidden_size: int = 64,
     num_layers: int = 1,
+    conv_channels: int = 64,
+    kernel_size: int = 3,
+    tcn_layers: int = 2,
+    num_heads: int = 4,
+    dropout: float = 0.2,
     class_weights: Optional[np.ndarray] = None,
-) -> Tuple[GRUClassifier, Dict[str, float], Dict[str, float]]:
-    """Train the GRU baseline and return the model and metrics."""
+) -> Tuple[nn.Module, Dict[str, float], Dict[str, float]]:
+    """Train a sequence model (GRU or TCN+Attention) and return metrics."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     num_classes = len(label_encoder.classes_)
     input_size = X.shape[2]
@@ -376,12 +443,27 @@ def train_sequence_model(
         batch_size=batch_size,
     )
 
-    model = GRUClassifier(
-        input_size=input_size,
-        hidden_size=hidden_size,
-        num_layers=num_layers,
-        num_classes=num_classes,
-    ).to(device)
+    model_name = architecture.replace("_", " ").title()
+
+    if architecture == "gru":
+        model = GRUClassifier(
+            input_size=input_size,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            num_classes=num_classes,
+        ).to(device)
+    elif architecture == "tcn_attention":
+        model = TemporalConvAttention(
+            input_size=input_size,
+            conv_channels=conv_channels,
+            kernel_size=kernel_size,
+            num_layers=tcn_layers,
+            num_heads=num_heads,
+            num_classes=num_classes,
+            dropout=dropout,
+        ).to(device)
+    else:
+        raise ValueError(f"Unsupported architecture: {architecture}")
 
     weight_tensor = None
     if class_weights is not None:
@@ -419,7 +501,7 @@ def train_sequence_model(
         valid_accuracy = accuracy_score(valid_labels, valid_predictions)
 
         print(
-            f"Epoch {epoch:02d}/{num_epochs} "
+            f"[{model_name}] Epoch {epoch:02d}/{num_epochs} "
             f"| train_loss={epoch_loss / len(X_train):.4f} "
             f"| valid_accuracy={valid_accuracy:.3f}"
         )
@@ -441,7 +523,7 @@ def train_sequence_model(
         "weighted_f1": weighted_f1,
     }
 
-    print("\n📋 Validation Classification Report:")
+    print(f"\n📋 {model_name} Validation Classification Report:")
     print(
         classification_report(
             valid_labels,
@@ -768,16 +850,41 @@ def main():
         for metric_name, metric_value in gb_metrics.items():
             print(f"   • {metric_name}: {metric_value:.3f}")
 
-        model, metrics, scaler_state = train_sequence_model(
+        gru_model, gru_metrics, scaler_state = train_sequence_model(
             sequences,
             y_encoded,
             label_encoder,
+            architecture="gru",
             num_epochs=15,
             batch_size=64,
             hidden_size=64,
             num_layers=1,
+            dropout=0.2,
             class_weights=class_weights,
         )
+
+        print("\n🎯 GRU Validation Metrics:")
+        for metric_name, metric_value in gru_metrics.items():
+            print(f"   • {metric_name}: {metric_value:.3f}")
+
+        tcn_model, tcn_metrics, _ = train_sequence_model(
+            sequences,
+            y_encoded,
+            label_encoder,
+            architecture="tcn_attention",
+            num_epochs=15,
+            batch_size=64,
+            conv_channels=64,
+            kernel_size=3,
+            tcn_layers=2,
+            num_heads=4,
+            dropout=0.2,
+            class_weights=class_weights,
+        )
+
+        print("\n✨ TCN+Attention Validation Metrics:")
+        for metric_name, metric_value in tcn_metrics.items():
+            print(f"   • {metric_name}: {metric_value:.3f}")
 
         metadata_path = os.path.join(results_dir, "temporal_baseline_metadata.npz")
         grade_threshold_keys = np.array(list(GRADE_THRESHOLDS.keys()))
@@ -798,9 +905,15 @@ def main():
         print("\n💾 Saved scaler and label metadata to:")
         print(f"   • {metadata_path}")
 
-        print("\n🎯 Validation Metrics:")
-        for metric_name, metric_value in metrics.items():
-            print(f"   • {metric_name}: {metric_value:.3f}")
+        print("\n🧠 Model Comparison Summary:")
+        print(
+            f"   • GRU valid_accuracy={gru_metrics['valid_accuracy']:.3f}, "
+            f"macro_f1={gru_metrics['macro_f1']:.3f}"
+        )
+        print(
+            f"   • TCN+Attention valid_accuracy={tcn_metrics['valid_accuracy']:.3f}, "
+            f"macro_f1={tcn_metrics['macro_f1']:.3f}"
+        )
 
     finally:
         print("\n🧹 Cleaning up...")
