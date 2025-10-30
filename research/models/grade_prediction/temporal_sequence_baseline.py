@@ -17,11 +17,14 @@ existing feature engineering code. The workflow is:
 3. Train a small GRU classifier on the resulting tensors.
 
 Run ``python -m research.models.grade_prediction.temporal_sequence_baseline`` to
-train the baseline locally.
+train the baseline locally. Use ``--cache-path`` to persist collected sequences
+and skip the ClickHouse extraction on subsequent runs; caches are keyed by both
+prediction horizon and requested sample size.
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import signal
 import sys
@@ -226,6 +229,89 @@ def build_temporal_dataset(
     return samples
 
 
+def _default_results_dir() -> str:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(script_dir))), "results"
+    )
+
+
+def _default_cache_path(horizon_days: int, sample_size: int) -> str:
+    filename = f"temporal_sequences_{horizon_days}d_{sample_size}.npz"
+    return os.path.join(_default_results_dir(), filename)
+
+
+def _load_cached_sequences(
+    cache_path: str,
+    expected_horizon: Optional[int] = None,
+    expected_sample_size: Optional[int] = None,
+) -> Optional[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
+    """Load cached temporal sequences if available."""
+    if not os.path.exists(cache_path):
+        return None
+
+    data = np.load(cache_path, allow_pickle=True)
+    sequences = data["sequences"]
+    labels = data["labels"]
+    user_ids = data["user_ids"]
+    course_ids = data["course_ids"]
+    saved_horizon = int(data["horizon_days"][0]) if "horizon_days" in data else None
+    saved_sample_count = int(data["sample_count"][0]) if "sample_count" in data else len(labels)
+    saved_requested_size = (
+        int(data["requested_sample_size"][0])
+        if "requested_sample_size" in data
+        else saved_sample_count
+    )
+
+    if expected_horizon is not None and saved_horizon is not None:
+        if int(expected_horizon) != int(saved_horizon):
+            print(
+                f"⚠️ Cached horizon ({saved_horizon}) does not match requested horizon "
+                f"({expected_horizon}). Ignoring cache."
+            )
+            return None
+
+    if expected_sample_size is not None:
+        if saved_requested_size != int(expected_sample_size):
+            print(
+                f"⚠️ Cache was generated for sample size {saved_requested_size}, "
+                f"but {expected_sample_size} was requested. Ignoring cache."
+            )
+            return None
+        if saved_sample_count < int(expected_sample_size):
+            print(
+                f"ℹ️ Cache contains {saved_sample_count} sequences, fewer than the requested "
+                f"{expected_sample_size}. Reusing cached data; run with --refresh-cache to "
+                "attempt collecting more samples."
+            )
+
+    print(f"📦 Loaded {saved_sample_count} cached sequences from {cache_path}")
+    return sequences, labels, user_ids, course_ids
+
+
+def _save_cached_sequences(
+    cache_path: str,
+    sequences: np.ndarray,
+    labels: np.ndarray,
+    user_ids: np.ndarray,
+    course_ids: np.ndarray,
+    horizon_days: int,
+    requested_sample_size: int,
+) -> None:
+    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    np.savez_compressed(
+        cache_path,
+        sequences=sequences,
+        labels=labels,
+        user_ids=user_ids,
+        course_ids=course_ids,
+        horizon_days=np.array([horizon_days], dtype=np.int32),
+        sample_count=np.array([len(labels)], dtype=np.int32),
+        requested_sample_size=np.array([requested_sample_size], dtype=np.int32),
+    )
+    print(f"💾 Cached {len(labels)} sequences to {cache_path}")
+
+
 class GRUClassifier(nn.Module):
     """Simple GRU-based classifier that uses the final hidden state."""
 
@@ -265,6 +351,7 @@ def train_sequence_model(
     learning_rate: float = 1e-3,
     hidden_size: int = 64,
     num_layers: int = 1,
+    class_weights: Optional[np.ndarray] = None,
 ) -> Tuple[GRUClassifier, Dict[str, float], Dict[str, float]]:
     """Train the GRU baseline and return the model and metrics."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -296,7 +383,11 @@ def train_sequence_model(
         num_classes=num_classes,
     ).to(device)
 
-    criterion = nn.CrossEntropyLoss()
+    weight_tensor = None
+    if class_weights is not None:
+        weight_tensor = torch.tensor(class_weights, dtype=torch.float32, device=device)
+
+    criterion = nn.CrossEntropyLoss(weight=weight_tensor)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
     for epoch in range(1, num_epochs + 1):
@@ -504,6 +595,46 @@ def train_gradient_boosting_baseline(
     )
 
 
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Temporal baseline experiments for grade prediction."
+    )
+    parser.add_argument(
+        "--sample-size",
+        type=int,
+        default=500,
+        help="Maximum number of user/course sequences to collect (default: 500).",
+    )
+    parser.add_argument(
+        "--horizon-days",
+        type=int,
+        default=PREDICTION_HORIZON_DAYS,
+        help=f"Prediction horizon in days (default: {PREDICTION_HORIZON_DAYS}).",
+    )
+    parser.add_argument(
+        "--cache-path",
+        type=str,
+        default=None,
+        help="Path to cache file for temporal sequences (.npz). Defaults to results dir.",
+    )
+    parser.add_argument(
+        "--refresh-cache",
+        action="store_true",
+        help="Force regeneration of cached sequences even if cache file exists.",
+    )
+    parser.add_argument(
+        "--collect-only",
+        action="store_true",
+        help="Collect sequences, write cache if configured, and skip model training.",
+    )
+    parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Disable cache loading/persistence for this run.",
+    )
+    return parser.parse_args()
+
+
 def main():
     """Entry point for the temporal baseline training."""
     if torch is None:
@@ -513,33 +644,98 @@ def main():
         )
         return
 
+    args = _parse_args()
+    horizon_days = args.horizon_days
+    sample_size = args.sample_size
+    results_dir = _default_results_dir()
+    os.makedirs(results_dir, exist_ok=True)
+
+    cache_path = args.cache_path or _default_cache_path(horizon_days, sample_size)
+    if args.no_cache:
+        cache_path = None
+
     print("🚀 Temporal Sequence Baseline (GRU) for Grade Prediction")
     print("=" * 70)
 
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 
-    client = create_clickhouse_client()
+    sequences: Optional[np.ndarray] = None
+    labels: Optional[np.ndarray] = None
+    user_ids: Optional[np.ndarray] = None
+    course_ids: Optional[np.ndarray] = None
+
+    if cache_path and not args.refresh_cache:
+        cached = _load_cached_sequences(
+            cache_path,
+            expected_horizon=horizon_days,
+            expected_sample_size=sample_size,
+        )
+        if cached is not None:
+            sequences, labels, user_ids, course_ids = cached
+            sequences = np.asarray(sequences, dtype=np.float32)
+            labels = np.asarray(labels)
+            user_ids = np.asarray(user_ids)
+            course_ids = np.asarray(course_ids)
+
+    client = None
 
     try:
-        samples = build_temporal_dataset(
-            client=client,
-            sample_size=2000,
-            horizon_days=PREDICTION_HORIZON_DAYS,
-        )
+        if sequences is None or labels is None:
+            client = create_clickhouse_client()
+            samples = build_temporal_dataset(
+                client=client,
+                sample_size=sample_size,
+                horizon_days=horizon_days,
+            )
 
-        if not samples:
-            print("❌ No samples available. Exiting.")
+            if not samples:
+                print("❌ No samples available. Exiting.")
+                return
+
+            sequences = np.stack([sample.sequence for sample in samples]).astype(np.float32)
+            labels = np.array([sample.label for sample in samples])
+            user_ids = np.array([sample.user_id for sample in samples])
+            course_ids = np.array([sample.course_id for sample in samples])
+
+            if cache_path:
+                _save_cached_sequences(
+                    cache_path,
+                    sequences,
+                    labels,
+                    user_ids,
+                    course_ids,
+                    horizon_days,
+                    sample_size,
+                )
+        else:
+            print("✅ Using cached temporal sequences.")
+
+        if sequences is None or labels is None:
+            print("❌ Unable to obtain sequences. Exiting.")
             return
-
-        sequences = np.stack([sample.sequence for sample in samples])
-        labels = [sample.label for sample in samples]
 
         label_encoder = LabelEncoder()
         y_encoded = label_encoder.fit_transform(labels)
 
         class_distribution = dict(zip(label_encoder.classes_, np.bincount(y_encoded)))
         print(f"\n🔢 Class distribution (encoded): {class_distribution}")
+
+        classes = np.arange(len(label_encoder.classes_))
+        class_weights = compute_class_weight(
+            class_weight="balanced",
+            classes=classes,
+            y=y_encoded,
+        )
+        weight_summary = {
+            label: round(float(weight), 3)
+            for label, weight in zip(label_encoder.classes_, class_weights)
+        }
+        print(f"⚖️  Class weights for GRU loss: {weight_summary}")
+
+        if args.collect_only:
+            print("📁 Sequence collection complete. Skipping model training (--collect-only).")
+            return
 
         X_flat = sequences.reshape(sequences.shape[0], -1)
         (
@@ -580,13 +776,8 @@ def main():
             batch_size=64,
             hidden_size=64,
             num_layers=1,
+            class_weights=class_weights,
         )
-
-        results_dir = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-            "results",
-        )
-        os.makedirs(results_dir, exist_ok=True)
 
         metadata_path = os.path.join(results_dir, "temporal_baseline_metadata.npz")
         grade_threshold_keys = np.array(list(GRADE_THRESHOLDS.keys()))
@@ -601,7 +792,7 @@ def main():
             scaler_scale=scaler_state["scaler_scale"],
             grade_threshold_keys=grade_threshold_keys,
             grade_threshold_bounds=grade_threshold_bounds,
-            horizon_days=np.array([PREDICTION_HORIZON_DAYS], dtype=np.int32),
+            horizon_days=np.array([horizon_days], dtype=np.int32),
         )
 
         print("\n💾 Saved scaler and label metadata to:")
