@@ -29,6 +29,11 @@ CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "default")
 CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
+# Color palette for consistent mode visualization
+# Using colors from the 'husl' palette
+husl_colors = sns.color_palette("husl", 8)
+MODE_PALETTE = {"Online": husl_colors[0], "In-Person": husl_colors[1]}
+
 
 # %%
 def create_clickhouse_client():
@@ -164,7 +169,7 @@ print("\n📈 Course Instances Over Time")
 
 plt.figure(figsize=(12, 12))
 for _, row in courses_df.iterrows():
-    color = "blue" if row["mode"] == "Online" else "orange"
+    color = MODE_PALETTE[row["mode"]]
     plt.plot(
         [row["start_date"], row["end_date"]],
         [row["course_id"], row["course_id"]],
@@ -199,6 +204,7 @@ sns.barplot(
     y="student_count",
     hue="mode",
     order=sorted_course_ids,
+    palette=MODE_PALETTE,
 )
 plt.xticks(rotation=45, ha="right")
 plt.title("Student Enrollment per Course Instance")
@@ -268,7 +274,7 @@ dropout_stats["retention_rate"] = 1 - dropout_stats["is_dropout"]
 print(dropout_stats)
 
 plt.figure(figsize=(6, 5))
-sns.barplot(data=dropout_stats, x="mode", y="is_dropout")
+sns.barplot(data=dropout_stats, x="mode", y="is_dropout", palette=MODE_PALETTE)
 plt.title(f"Dropout Rate by Mode (< {DROPOUT_THRESHOLD_DAYS} days activity)")
 plt.ylabel("Dropout Rate")
 plt.show()
@@ -281,7 +287,13 @@ grades_only = student_perf_df[student_perf_df["grade_letter"] != "No Grade"]
 grade_order = ["A", "B", "C", "D", "F"]
 
 plt.figure(figsize=(10, 6))
-sns.countplot(data=grades_only, x="grade_letter", hue="mode", order=grade_order)
+sns.countplot(
+    data=grades_only,
+    x="grade_letter",
+    hue="mode",
+    order=grade_order,
+    palette=MODE_PALETTE,
+)
 plt.title("Grade Distribution by Course Mode")
 plt.xlabel("Grade")
 plt.ylabel("Count")
@@ -416,7 +428,12 @@ valid_days = daily_events_df[
 
 plt.figure(figsize=(12, 6))
 sns.lineplot(
-    data=valid_days, x="day_number", y="event_count", hue="mode", estimator="mean"
+    data=valid_days,
+    x="day_number",
+    y="event_count",
+    hue="mode",
+    estimator="mean",
+    palette=MODE_PALETTE,
 )
 plt.title("Average Daily Engagement (Relative to Course Start)")
 plt.xlabel("Days Since Course Start")
@@ -462,6 +479,7 @@ def plot_course_timelines(df, days_window, min_max_events):
         sharey=False,
         col_order=plot_order,
         hue="mode",
+        palette=MODE_PALETTE,
     )
     g.map(sns.lineplot, "day_number", "event_count")
     g.add_legend()
