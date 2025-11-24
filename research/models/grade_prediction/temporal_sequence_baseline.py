@@ -43,7 +43,7 @@ from sklearn.utils.class_weight import compute_class_weight
 try:
     import torch
     from torch import nn
-    from torch.utils.data import DataLoader, TensorDataset
+    from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
 except ImportError:  # pragma: no cover - handled at runtime
     torch = None  # type: ignore[assignment]
 
@@ -419,6 +419,9 @@ def train_sequence_model(
     num_heads: int = 4,
     dropout: float = 0.2,
     class_weights: Optional[np.ndarray] = None,
+    loss_weight_exponent: float = 0.5,
+    sampler_weight_exponent: float = 1.0,
+    sampler_min_weight: float = 1.0,
 ) -> Tuple[nn.Module, Dict[str, float], Dict[str, float]]:
     """Train a sequence model (GRU or TCN+Attention) and return metrics."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -433,11 +436,8 @@ def train_sequence_model(
     X_train_scaled = scaler.fit_transform(X_train.reshape(-1, input_size)).reshape(X_train.shape)
     X_valid_scaled = scaler.transform(X_valid.reshape(-1, input_size)).reshape(X_valid.shape)
 
-    train_loader = DataLoader(
-        _to_tensor_dataset(X_train_scaled, y_train),
-        batch_size=batch_size,
-        shuffle=True,
-    )
+    train_dataset = _to_tensor_dataset(X_train_scaled, y_train)
+    train_labels = y_train
     valid_loader = DataLoader(
         _to_tensor_dataset(X_valid_scaled, y_valid),
         batch_size=batch_size,
@@ -465,9 +465,43 @@ def train_sequence_model(
     else:
         raise ValueError(f"Unsupported architecture: {architecture}")
 
-    weight_tensor = None
     if class_weights is not None:
-        weight_tensor = torch.tensor(class_weights, dtype=torch.float32, device=device)
+        raw_class_weights = np.asarray(class_weights, dtype=np.float32)
+    else:
+        raw_class_weights = np.ones(num_classes, dtype=np.float32)
+
+    loss_class_weights = np.power(raw_class_weights, loss_weight_exponent)
+    loss_class_weights = loss_class_weights / loss_class_weights.mean()
+    weight_tensor = torch.tensor(loss_class_weights, dtype=torch.float32, device=device)
+
+    sampler_class_weights = np.power(raw_class_weights, sampler_weight_exponent)
+    sampler_class_weights = np.maximum(sampler_class_weights, sampler_min_weight)
+    sampler_class_weights = sampler_class_weights / sampler_class_weights.mean()
+    sample_weights = sampler_class_weights[train_labels]
+    sampler = WeightedRandomSampler(
+        weights=torch.from_numpy(sample_weights.astype(np.float32)),
+        num_samples=len(train_dataset),
+        replacement=True,
+    )
+
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=batch_size,
+        sampler=sampler,
+    )
+
+    class_labels = label_encoder.classes_
+    loss_weight_summary = {
+        label: round(float(weight), 3)
+        for label, weight in zip(class_labels, loss_class_weights)
+    }
+    sampler_weight_summary = {
+        label: round(float(weight), 3)
+        for label, weight in zip(class_labels, sampler_class_weights)
+    }
+
+    print(f"   {model_name} loss weights: {loss_weight_summary}")
+    print(f"   {model_name} sampler weights: {sampler_weight_summary}")
 
     criterion = nn.CrossEntropyLoss(weight=weight_tensor)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
