@@ -27,6 +27,11 @@ CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "default")
 CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
+# Output Directory for Plots
+PLOTS_DIR = "plots"
+os.makedirs(PLOTS_DIR, exist_ok=True)
+print(f"Saving plots to: {PLOTS_DIR}")
+
 # Color palette
 husl_colors = sns.color_palette("husl", 8)
 MODE_PALETTE = {"Online": husl_colors[0], "In-Person": husl_colors[1]}
@@ -199,7 +204,7 @@ if len(spaced_spikes) > 0:
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig("spike_spacing_distribution.png", dpi=300)
+    plt.savefig(os.path.join(PLOTS_DIR, "spike_spacing_distribution.png"), dpi=300)
     plt.show()
 
 # %%
@@ -222,7 +227,7 @@ plt.ylabel("Course ID")
 plt.title("Major Spike Timing Across Courses\n(Bubble size = spike magnitude)")
 plt.grid(True, alpha=0.3, axis="x")
 plt.tight_layout()
-plt.savefig("spike_timing_by_course.png", dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "spike_timing_by_course.png"), dpi=300)
 plt.show()
 
 # %%
@@ -290,7 +295,7 @@ plt.xlabel("Total Event Count Across All Spikes")
 plt.ylabel("Event Type")
 plt.title("Event Types Most Common During Major Spikes")
 plt.tight_layout()
-plt.savefig("spike_event_types.png", dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "spike_event_types.png"), dpi=300)
 plt.show()
 
 # %%
@@ -375,7 +380,11 @@ for course_id in courses_with_most_spikes:
 
     plt.tight_layout()
     safe_course_id = course_id.replace("/", "_").replace("+", "_").replace(":", "_")
-    plt.savefig(f"spike_analysis_{safe_course_id}.png", dpi=300, bbox_inches="tight")
+    plt.savefig(
+        os.path.join(PLOTS_DIR, f"spike_analysis_{safe_course_id}.png"),
+        dpi=300,
+        bbox_inches="tight",
+    )
     plt.show()
 
 # %%

@@ -29,6 +29,11 @@ CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "default")
 CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
+# Output Directory for Plots
+PLOTS_DIR = "plots"
+os.makedirs(PLOTS_DIR, exist_ok=True)
+print(f"Saving plots to: {PLOTS_DIR}")
+
 # Color palette for consistent mode visualization
 # Using colors from the 'husl' palette
 husl_colors = sns.color_palette("husl", 8)
@@ -189,6 +194,7 @@ plt.xlabel("Date")
 plt.ylabel("Course ID")
 plt.grid(True)
 plt.tight_layout()
+plt.savefig(os.path.join(PLOTS_DIR, "course_instance_timelines.png"), dpi=300)
 plt.show()
 
 # %%
@@ -209,6 +215,7 @@ sns.barplot(
 plt.xticks(rotation=45, ha="right")
 plt.title("Student Enrollment per Course Instance")
 plt.tight_layout()
+plt.savefig(os.path.join(PLOTS_DIR, "student_enrollment_per_course.png"), dpi=300)
 plt.show()
 
 # %%
@@ -277,6 +284,7 @@ plt.figure(figsize=(6, 5))
 sns.barplot(data=dropout_stats, x="mode", y="is_dropout", palette=MODE_PALETTE)
 plt.title(f"Dropout Rate by Mode (< {DROPOUT_THRESHOLD_DAYS} days activity)")
 plt.ylabel("Dropout Rate")
+plt.savefig(os.path.join(PLOTS_DIR, "dropout_rate_by_mode.png"), dpi=300)
 plt.show()
 
 # %%
@@ -297,6 +305,7 @@ sns.countplot(
 plt.title("Grade Distribution by Course Mode")
 plt.xlabel("Grade")
 plt.ylabel("Count")
+plt.savefig(os.path.join(PLOTS_DIR, "grade_distribution_by_mode.png"), dpi=300)
 plt.show()
 
 # %%
@@ -319,6 +328,7 @@ sns.boxplot(data=student_perf_df, x="mode", y="active_span_days", ax=axes[1])
 axes[1].set_title("Active Span (Days) per Student")
 
 plt.tight_layout()
+plt.savefig(os.path.join(PLOTS_DIR, "interaction_summary_boxplots.png"), dpi=300)
 plt.show()
 
 
@@ -376,6 +386,7 @@ plt.title("Daily Activity Intensity per Course")
 plt.xlabel("Date")
 plt.ylabel("Course")
 plt.tight_layout()
+plt.savefig(os.path.join(PLOTS_DIR, "activity_heatmap.png"), dpi=300)
 plt.show()
 
 # %%
@@ -439,6 +450,7 @@ plt.title("Average Daily Engagement (Relative to Course Start)")
 plt.xlabel("Days Since Course Start")
 plt.ylabel("Average Events per Course")
 plt.grid(True)
+plt.savefig(os.path.join(PLOTS_DIR, "relative_time_engagement.png"), dpi=300)
 plt.show()
 
 
@@ -490,8 +502,12 @@ def plot_course_timelines(df, days_window, min_max_events):
     g.fig.suptitle(
         f"Daily Event Counts per Course (First {days_window} Days, Max Daily Events >= {min_max_events})"
     )
-    g.savefig(f"daily_event_counts_per_course_{days_window}d.png")
-    g.savefig(f"daily_event_counts_per_course_{days_window}d.pdf")
+    g.savefig(
+        os.path.join(PLOTS_DIR, f"daily_event_counts_per_course_{days_window}d.png")
+    )
+    g.savefig(
+        os.path.join(PLOTS_DIR, f"daily_event_counts_per_course_{days_window}d.pdf")
+    )
     plt.show()
 
 

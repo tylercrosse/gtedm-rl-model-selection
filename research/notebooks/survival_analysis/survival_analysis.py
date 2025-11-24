@@ -31,6 +31,15 @@ CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "default")
 CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
+# Output Directory for Plots
+# We want to save to research/notebooks/exploration/plots
+# This script is in research/notebooks/survival_analysis
+PLOTS_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "exploration", "plots"
+)
+os.makedirs(PLOTS_DIR, exist_ok=True)
+print(f"Saving plots to: {PLOTS_DIR}")
+
 # Parameters
 DROPOUT_INACTIVITY_DAYS = 14  # Define dropout as 14+ days of inactivity
 
@@ -295,7 +304,9 @@ ax.text(
 )
 
 plt.tight_layout()
-plt.savefig("survival_curves_by_mode.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "survival_curves_by_mode.png"), dpi=300, bbox_inches="tight"
+)
 plt.show()
 
 print("✅ Saved: survival_curves_by_mode.png")
@@ -319,7 +330,11 @@ ax.grid(True, alpha=0.3)
 ax.legend()
 
 plt.tight_layout()
-plt.savefig("cumulative_dropout_by_mode.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "cumulative_dropout_by_mode.png"),
+    dpi=300,
+    bbox_inches="tight",
+)
 plt.show()
 
 print("✅ Saved: cumulative_dropout_by_mode.png")
@@ -473,7 +488,9 @@ for i, idx in enumerate(summary.index):
             )
 
 plt.tight_layout()
-plt.savefig("cox_forest_plot.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "cox_forest_plot.png"), dpi=300, bbox_inches="tight"
+)
 plt.show()
 
 print("✅ Saved: cox_forest_plot.png")
@@ -523,7 +540,9 @@ ax.legend()
 ax.set_ylim(0, 1.05)
 
 plt.tight_layout()
-plt.savefig("cox_predicted_survival.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "cox_predicted_survival.png"), dpi=300, bbox_inches="tight"
+)
 plt.show()
 
 print("✅ Saved: cox_predicted_survival.png")
@@ -651,7 +670,11 @@ ax.set_title(
 ax.grid(True, alpha=0.3, axis="x")
 
 plt.tight_layout()
-plt.savefig("milestone_funnel_in_person.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "milestone_funnel_in_person.png"),
+    dpi=300,
+    bbox_inches="tight",
+)
 plt.show()
 
 print("✅ Saved: milestone_funnel_in_person.png")
@@ -711,7 +734,11 @@ plt.suptitle(
     fontweight="bold",
 )
 plt.tight_layout()
-plt.savefig("time_to_exam_distributions.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "time_to_exam_distributions.png"),
+    dpi=300,
+    bbox_inches="tight",
+)
 plt.show()
 
 print("✅ Saved: time_to_exam_distributions.png")
@@ -769,7 +796,11 @@ ax.legend()
 ax.set_ylim(0, 1.05)
 
 plt.tight_layout()
-plt.savefig("milestone_achievement_curves.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "milestone_achievement_curves.png"),
+    dpi=300,
+    bbox_inches="tight",
+)
 plt.show()
 
 print("✅ Saved: milestone_achievement_curves.png")
