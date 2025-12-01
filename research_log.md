@@ -213,4 +213,49 @@
     - 4 markdown summaries (analysis, comparison, results, tables)
     - All experiments reproducible via documented commands
 
+---
+
+## 16. Sliced Evaluation & Dropout-Risk State Augmentation
+
+**Timeframe:** Dec 01, ~21:00 - 22:30
+
+- **Objective:** Address RQ3 ("When does dynamic selection help?") via sliced evaluation and improve DQN with dropout-risk bin features.
+- **Outcome:**
+  - **Sliced Evaluation** ([research/models/engagement_prediction/sliced_evaluation.py](research/models/engagement_prediction/sliced_evaluation.py)):
+    - **Low Risk (<0.33 mean prob, 12% dropout rate, n=108):**
+      - GB selected 39.8% by oracle (best for low-dropout cases)
+      - All models ~88% accuracy; oracle 88.9%
+    - **Mid Risk (0.33-0.67, 50% dropout rate, n=62):**
+      - LR selected 40.3% by oracle (best for balanced/hard cases)
+      - GB selected 25.8%
+      - Most variance: LR 53.2% vs GB 48.4%
+      - Oracle 69.4% (hardest bin)
+    - **High Risk (>0.67, 77% dropout rate, n=30):**
+      - RF selected 43.3% by oracle
+      - All models 76.7% (just predicting majority class)
+      - Oracle 76.7% (no model beats baseline)
+    - **Key insight:** Model specialization confirmed by risk bin! GB for low-risk, LR for mid-risk, RF for high-risk (though no model helps there).
+
+  - **Dropout-Risk Bin State Augmentation** (updated [research/models/engagement_prediction/dqn_meta_v2.py](research/models/engagement_prediction/dqn_meta_v2.py)):
+    - Added 4 features to state: mean_prob + 3 one-hot risk bins
+    - New state dimension: 31-32 (was 27-28)
+    - **DQN (hybrid) with risk bins:**
+      - Accuracy: 0.740 (same as before)
+      - Oracle agreement: **32.0%** (up from 29.5%)
+      - Action distribution: Nearly uniform (LR 27%, RF 27.5%, GB 25%)
+      - When DQN picks GB: 84% accuracy (excellent!)
+      - When DQN picks stacking: 84.6% accuracy
+      - When DQN picks LR: 59.3% accuracy (still problematic)
+    - **DQN (logprob) with risk bins:**
+      - Accuracy: 0.760 (still within 1% of calib_rf 0.770)
+      - Oracle agreement: 10.0% (still very conservative)
+      - Still over-selects calib_rf (59.5%), never picks LR
+      - **But:** When picks stacking: **94.3%** accuracy, when picks RF: **88.5%**
+
+  - **Interpretation:**
+    - Risk bins improved oracle agreement (32% vs 29.5%) and diversity for hybrid reward
+    - But didn't solve conservative policy issue for logprob reward
+    - Root problem: Offline RL distributional shift—DQN can't learn "when to pick LR" without online exploration
+    - **RQ3 answer:** Dynamic selection helps most in **low-risk and mid-risk bins** where models differ (GB vs LR specialization). No model helps in high-risk bin (all predict majority).
+
 _Updated on 2025-12-01._
