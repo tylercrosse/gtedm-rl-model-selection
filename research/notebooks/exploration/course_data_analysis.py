@@ -515,7 +515,7 @@ def plot_course_timelines(df, days_window, min_max_events):
 plot_course_timelines(daily_events_df, 365, 5000)
 
 # Plot for 730 days
-plot_course_timelines(daily_events_df, 730, 5000)
+# plot_course_timelines(daily_events_df, 730, 5000)
 
 # %%
 print("\n✅ Analysis Complete.")
