@@ -26,6 +26,8 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
+from .dropout_prediction import _compute_engagement_features
+
 
 def load_dropout_data(cache_path: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Load cached dropout samples."""
@@ -40,6 +42,29 @@ def load_dropout_data(cache_path: str) -> Tuple[np.ndarray, np.ndarray, np.ndarr
     return sequences, features, labels
 
 
+def infer_feature_names(sequences: np.ndarray, features: np.ndarray) -> List[str]:
+    """
+    Infer feature names from the shared engagement feature extractor.
+
+    We recompute features on the first sequence to recover the alphabetical key order
+    used during dataset construction. If shapes mismatch (e.g., older caches),
+    we fall back to generic names.
+    """
+    try:
+        inferred = sorted(_compute_engagement_features(sequences[0]).keys())
+        if len(inferred) == features.shape[1]:
+            return inferred
+        else:  # pragma: no cover - informational
+            print(
+                f"⚠️  Feature shape mismatch (cached={features.shape[1]}, inferred={len(inferred)}); "
+                "using generic feature names."
+            )
+    except Exception:
+        pass
+
+    return [f"feature_{i}" for i in range(features.shape[1])]
+
+
 def plot_feature_importance(
     model: RandomForestClassifier,
     feature_names: List[str],
@@ -48,12 +73,13 @@ def plot_feature_importance(
 ):
     """Plot feature importance from trained Random Forest."""
     importances = model.feature_importances_
-    indices = np.argsort(importances)[::-1][:top_n]
+    feature_names = feature_names[: len(importances)]
+    indices = np.argsort(importances)[::-1][: min(top_n, len(importances))]
 
     plt.figure(figsize=(10, 8))
     plt.title(f"Top {top_n} Most Important Features for Dropout Prediction")
-    plt.barh(range(top_n), importances[indices])
-    plt.yticks(range(top_n), [feature_names[i] for i in indices])
+    plt.barh(range(len(indices)), importances[indices])
+    plt.yticks(range(len(indices)), [feature_names[i] for i in indices])
     plt.xlabel("Feature Importance")
     plt.gca().invert_yaxis()
     plt.tight_layout()
@@ -215,7 +241,14 @@ def main():
     parser.add_argument(
         "cache_path",
         type=str,
+        nargs="?",
         help="Path to cached dropout samples (.npz)",
+    )
+    parser.add_argument(
+        "--cache-path",
+        dest="cache_path_opt",
+        type=str,
+        help="Path to cached dropout samples (.npz) (optional flag)",
     )
     parser.add_argument(
         "--output-dir",
@@ -230,12 +263,17 @@ def main():
     )
 
     args = parser.parse_args()
+    cache_path = args.cache_path_opt or args.cache_path
+    if not cache_path:
+        raise SystemExit("❌ Please provide cache_path as positional arg or --cache-path")
 
     # Load data
-    print(f"Loading data from {args.cache_path}...")
-    sequences, features, labels = load_dropout_data(args.cache_path)
+    print(f"Loading data from {cache_path}...")
+    sequences, features, labels = load_dropout_data(cache_path)
 
     # Get feature names (reconstruct from first sample)
+    feature_names = infer_feature_names(sequences, features)
+
     print("\nTraining Random Forest for analysis...")
     X_train, X_test, y_train, y_test = train_test_split(
         features, labels, test_size=0.2, stratify=labels, random_state=42
@@ -269,23 +307,10 @@ def main():
     print("TOP 15 MOST IMPORTANT FEATURES")
     print("=" * 70)
 
-    # Generate feature names
-    feature_names = [
-        "active_days", "activity_concentration", "avg_events_per_active_day",
-        "avg_events_per_day", "completion_per_problem_ratio", "completion_ratio",
-        "days_since_last_activity", "decay_rate", "early_third_ratio",
-        "engagement_trend", "event_std", "event_variance", "first_week_ratio",
-        "last_week_ratio", "late_third_ratio", "max_events_single_day",
-        "max_gap_days", "middle_third_ratio", "other_ratio", "peak_to_avg_ratio",
-        "problem_per_video_ratio", "problem_ratio", "second_week_ratio",
-        "social_ratio", "streak_length", "total_events", "unique_event_types",
-        "video_ratio", "weekly_consistency"
-    ]
-
     importances = rf_model.feature_importances_
     indices = np.argsort(importances)[::-1]
 
-    for i in range(min(15, len(feature_names))):
+    for i in range(min(15, len(feature_names), len(indices))):
         idx = indices[i]
         print(f"  {i+1:2d}. {feature_names[idx]:35s} {importances[idx]:.4f}")
 

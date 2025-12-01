@@ -1,0 +1,180 @@
+% This is an example file showing how to use the 'edm_article.cls' LaTeX2e document class file for Conference Proceedings submissions.
+% Based originally on ACM conference template SIGPROC-SP.TEX - VERSION 3.1 and V3.2SP of ACM_PROC_ARTICLE-SP.CLS
+% ----------------------------------------------------------------------------------------------------------------
+% This .tex file (and associated .cls) *DOES NOT* produce:
+%       1) Headers and footers
+%       2) The copyright information in the block in the lower left corner of the first page
+%       3) Page numbering
+% These will be added when papers are put into the proceedings.
+% ---------------------------------------------------------------------------------------------------------------
+% It is an example which *does* use the .bib file
+
+\documentclass{edm_article}
+\begin{document}
+
+\title{A Deep Q-Network Meta-Learner for Adaptive Engagement Prediction in Online Learning}
+
+% Submissions for EDM are double-blind: please do not include any author names or affiliations in the submission. 
+% Anonymous authors:
+\numberofauthors{1}
+\author{
+Anonymous\\
+       \affaddr{Anonymous Institution}\\
+       \email{anonymous@anonymous.edu}
+}
+%An example of how to include
+% multiple authors is below for after the paper has been accepted.
+
+% You need the command \numberofauthors to handle the 'placement
+% and alignment' of the authors beneath the title.
+%
+% For aesthetic reasons, we recommend 'three authors at a time'
+% i.e. three 'name/affiliation blocks' be placed beneath the title.
+%
+% NOTE: You are NOT restricted in how many 'rows' of
+% "name/affiliations" may appear. We just ask that you restrict
+% the number of 'columns' to three.
+%
+% Because of the available 'opening page real-estate'
+% we ask you to refrain from putting more than six authors
+% (two rows with three columns) beneath the article title.
+% More than six makes the first-page appear very cluttered indeed.
+%
+% Use the \alignauthor commands to handle the names
+% and affiliations for an 'aesthetic maximum' of six authors.
+% Add names, affiliations, addresses for
+% the seventh etc. author(s) as the argument for the
+% \additionalauthors command.
+% These 'additional authors' will be output/set for you
+% without further effort on your part as the last section in
+% the body of your article BEFORE References or any Appendices.
+
+% \numberofauthors{8} %  in this sample file, there are a *total*
+% % of EIGHT authors. SIX appear on the 'first-page' (for formatting
+% % reasons) and the remaining two appear in the \additionalauthors section.
+% %
+% \author{
+% % You can go ahead and credit any number of authors here,
+% % e.g. one 'row of three' or two rows (consisting of one row of three
+% % and a second row of one, two or three).
+% %
+% % The command \alignauthor (no curly braces needed) should
+% % precede each author name, affiliation/snail-mail address and
+% % e-mail address. Additionally, tag each line of
+% % affiliation/address with \affaddr, and tag the
+% % e-mail address with \email.
+% %
+% % 1st. author
+% \alignauthor
+% Ben Trovato\titlenote{Dr.~Trovato insisted his name be first.}\\
+%        \affaddr{Institute for Clarity in Documentation}\\
+%        \affaddr{1932 Wallamaloo Lane}\\
+%        \affaddr{Wallamaloo, New Zealand}\\
+%        \email{trovato@corporation.com}
+% % 2nd. author
+% \alignauthor
+% G.K.M. Tobin\titlenote{The secretary disavows
+% any knowledge of this author's actions.}\\
+%        \affaddr{Institute for Clarity in Documentation}\\
+%        \affaddr{P.O. Box 1212}\\
+%        \affaddr{Dublin, Ohio 43017-6221}\\
+%        \email{webmaster@marysville-ohio.com}
+% % 3rd. author
+% \alignauthor Lars Th{\o}rv{\"a}ld\titlenote{This author is the
+% one who did all the really hard work.}\\
+%        \affaddr{The Th{\o}rv{\"a}ld Group}\\
+%        \affaddr{1 Th{\o}rv{\"a}ld Circle}\\
+%        \affaddr{Hekla, Iceland}\\
+%        \email{larst@affiliation.org}
+% \and  % use '\and' if you need 'another row' of author names
+% % 4th. author
+% \alignauthor Lawrence P. Leipuner\\
+%        \affaddr{Brookhaven Laboratories}\\
+%        \affaddr{Brookhaven National Lab}\\
+%        \affaddr{P.O. Box 5000}\\
+%        \email{lleipuner@researchlabs.org}
+% % 5th. author
+% \alignauthor Sean Fogarty\\
+%        \affaddr{NASA Ames Research Center}\\
+%        \affaddr{Moffett Field}\\
+%        \affaddr{California 94035}\\
+%        \email{fogartys@amesres.org}
+% % 6th. author
+% \alignauthor Charles Palmer\\
+%        \affaddr{Palmer Research Laboratories}\\
+%        \affaddr{8600 Datapoint Drive}\\
+%        \affaddr{San Antonio, Texas 78229}\\
+%        \email{cpalmer@prl.com}
+% }
+% % There's nothing stopping you putting the seventh, eighth, etc.
+% % author on the opening page (as the 'third row') but we ask,
+% % for aesthetic reasons that you place these 'additional authors'
+% % in the \additional authors block, viz.
+% \additionalauthors{Additional authors: John Smith (The Th{\o}rv{\"a}ld Group,
+% email: {\texttt{jsmith@affiliation.org}}) and Julius P.~Kumquat
+% (The Kumquat Consortium, email: {\texttt{jpkumquat@consortium.net}}).}
+% \date{30 July 1999}
+% Just remember to make sure that the TOTAL number of authors
+% is the number that will appear on the first page PLUS the
+% number that will appear in the \additionalauthors section.
+
+\maketitle
+
+\begin{abstract}
+We study dynamic model selection for predicting student dropout and engagement persistence from clickstream traces in large online courses. We compare strong supervised baselines (tuned logistic regression, random forest, gradient boosting, calibrated models, and stacking ensembles) with two meta-learning approaches: (1) an offline contextual bandit that learns a policy over candidate models from cached validation labels, and (2) a lightweight Deep Q-Network (DQN) trained on an offline buffer of per-sample model rewards. Using a 14-day observation and 14-day prediction window on EdX clickstream data, individual baselines reach $\sim$0.76 accuracy and $\sim$0.79 AUC-ROC. The contextual bandit and DQN policies achieve $\sim$0.73--0.75 accuracy on held-out tests, indicating limited headroom beyond the best single model. We release reproducible pipelines, cached datasets, and meta-policy code to facilitate further exploration of adaptive model selection in education.
+\end{abstract}
+
+\keywords{student engagement, dropout prediction, contextual bandit, deep Q-network, model selection}
+
+\section{Introduction}
+Student engagement and dropout prediction in large-scale online courses is a long-standing problem with direct implications for timely intervention. Clickstream traces offer rich, non-intrusive signals (pauses, rewinds, seeks, playback speed changes), but engagement is dynamic and model performance varies across courses, windows, and behaviors. Static models ignore this variability: the best-performing model for early, high-volume learners may differ from that for late, sporadic learners.
+
+We explore dynamic model selection as a sequential decision-making problem. Instead of fixing a single model or static ensemble, we learn a policy that chooses among strong base predictors for each student window. We compare (1) supervised baselines and static ensembles, (2) an offline contextual bandit meta-policy, and (3) a lightweight DQN trained on an offline buffer of per-sample rewards.
+
+\section{Related Work}
+Prior work has shown that clickstream-derived features (video rewinds, pauses, seeks) correlate with performance and dropout; sequence models can outperform simpler baselines, but no single model consistently dominates across contexts. Static ensembles modestly help, yet they remain fixed. Bandit-style model selection and offline RL offer a path to adapt model choice per state; however, their application to engagement prediction remains underexplored.
+
+\section{Methods}
+\subsection{Data and Features}
+We use EdX clickstream events with a 14-day observation window and 14-day prediction window. For each user-course pair, we construct daily event-count matrices and engineered aggregates (activity volume, timing ratios across thirds/weeks, gaps/streaks, decay rate, content-type ratios). Labels indicate dropout (no activity in the prediction window).
+
+\subsection{Baselines and Ensembles}
+Flat models on engineered features: logistic regression, tuned random forest (400 trees, depth 16, min split 2), tuned gradient boosting (300 trees, lr 0.05, depth 3), calibrated RF, soft-vote, and stacking (LR+RF+GB). Temporal GRU on sequences is optional. Metrics (accuracy, AUC-ROC, PR-AUC, best-F1 threshold) are logged to \texttt{results/dropout\_metrics.csv}.
+
+\subsection{Meta-Policies}
+\textbf{Contextual bandit (meta\_policy\_bandit.py):} Train base models on train folds; label validation samples with soft targets (true-label probabilities per model); train an MLP with KL loss, dropout, and weight decay to predict action probabilities. Evaluate induced prediction accuracy on a held-out test split.
+
+\textbf{Offline DQN (dqn\_meta.py):} Build an offline buffer via CV folds; state = scaled features; actions = argmax model per sample; reward = log-prob lift over a baseline model. Train a small Q-network with target network; evaluate the policy by selecting actions on a held-out test split.
+
+\section{Experiments}
+We use 1,000 cached samples (and larger caches for sensitivity checks), with 80/20 train-test splits and 4-fold CV for buffer construction. Metrics reported: accuracy and AUC-ROC for baselines; induced accuracy for meta-policies.
+
+\subsection{Baselines}
+Best single models reach $\sim$0.76 accuracy / $\sim$0.79 AUC (GB) on test. Calibrated RF and soft-vote/stacking are comparable. GRU does not exceed tabular baselines in this setting.
+
+\subsection{Meta-Policies}
+Contextual bandit: $\sim$0.73--0.75 test accuracy (held-out), stabilizing near the best single model. DQN: $\sim$0.73--0.75 test accuracy; action-match to best-per-sample remains low due to noisy labels and small reward deltas. Scaling to larger caches shows similar ceilings, suggesting limited headroom beyond the best base model.
+
+\section{Discussion and Future Work}
+Meta-policies do not yet outperform the strongest single model, likely due to (i) small reward margins between candidates, (ii) noisy best-action labels, and (iii) limited buffer size. Next steps include richer state representations (concatenate per-model probabilities with features), alternative rewards (cost-sensitive correctness), and more conservative offline RL (e.g., CQL) or simpler supervised selectors on model probabilities. We will also extend ensembles and meta-policies to course completion and grade prediction tasks for a unified evaluation.
+
+% Conclusions
+\section{Conclusions}
+We establish tuned baselines and initial meta-policies for adaptive model selection in dropout prediction. While the contextual bandit and DQN policies match but do not surpass the best single model, they provide a scaffold for exploring richer state representations, alternative rewards, and conservative offline RL. Future work will extend the meta-policy evaluation across tasks (completion, grades), incorporate model-probability features, and add cohort-level fairness and calibration analysis.
+
+%ACKNOWLEDGMENTS are optional
+\section{Acknowledgments}
+%
+
+%
+% The following two commands are all you need in the
+% initial runs of your .tex file to
+% produce the bibliography for the citations in your paper.
+\bibliographystyle{abbrv}
+\bibliography{sigproc}  % sigproc.bib is the name of the Bibliography in this case
+% You must have a proper ".bib" file
+%  and remember to run:
+% latex bibtex latex latex
+% to resolve all references
+%
+\end{document}

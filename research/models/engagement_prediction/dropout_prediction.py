@@ -24,21 +24,25 @@ import argparse
 import os
 import signal
 import sys
+from datetime import datetime
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
+from sklearn.ensemble import StackingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
+    average_precision_score,
     classification_report,
     precision_recall_curve,
     roc_auc_score,
     roc_curve,
 )
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.class_weight import compute_class_weight
 
@@ -615,6 +619,77 @@ def _save_cached_samples(
     print(f"💾 Cached {len(labels)} dropout samples to {cache_path}")
 
 
+def _make_metrics_record(
+    model_name: str,
+    accuracy: float,
+    auc: float,
+    *,
+    observation_days: int,
+    prediction_days: int,
+    sample_size: int,
+    dropout_rate: float,
+    threshold: Optional[float] = None,
+    precision: Optional[float] = None,
+    recall: Optional[float] = None,
+    f1: Optional[float] = None,
+    pr_auc: Optional[float] = None,
+) -> Dict[str, object]:
+    """Create a standardized metrics record for logging."""
+    return {
+        "timestamp_utc": datetime.utcnow().isoformat(),
+        "model": model_name,
+        "accuracy": round(float(accuracy), 4),
+        "auc_roc": round(float(auc), 4),
+        "pr_auc": round(float(pr_auc), 4) if pr_auc is not None else np.nan,
+        "threshold": round(float(threshold), 4) if threshold is not None else np.nan,
+        "precision_at_threshold": round(float(precision), 4) if precision is not None else np.nan,
+        "recall_at_threshold": round(float(recall), 4) if recall is not None else np.nan,
+        "f1_at_threshold": round(float(f1), 4) if f1 is not None else np.nan,
+        "observation_days": observation_days,
+        "prediction_days": prediction_days,
+        "sample_size": sample_size,
+        "dropout_rate": round(float(dropout_rate), 4),
+        "seed": 42,
+    }
+
+
+def _save_metrics_records(records: List[Dict[str, object]], results_dir: str) -> None:
+    """Append metrics records to a CSV for reproducibility."""
+    if not records:
+        return
+
+    os.makedirs(results_dir, exist_ok=True)
+    path = os.path.join(results_dir, "dropout_metrics.csv")
+    df = pd.DataFrame(records)
+
+    if os.path.exists(path):
+        df_existing = pd.read_csv(path)
+        # Union columns to handle schema evolution
+        all_cols = sorted(set(df_existing.columns) | set(df.columns))
+        df_existing = df_existing.reindex(columns=all_cols)
+        df = df.reindex(columns=all_cols)
+        df = pd.concat([df_existing, df], ignore_index=True)
+
+    df.to_csv(path, index=False)
+    print(f"\n🧾 Logged metrics to {path}")
+
+
+def _best_threshold_stats(y_true: np.ndarray, y_proba: np.ndarray) -> Tuple[float, float, float, float, float]:
+    """Return best-threshold stats maximizing F1 along the PR curve."""
+    precision, recall, thresholds = precision_recall_curve(y_true, y_proba)
+    # thresholds length = len(precision) - 1
+    f1_scores = 2 * precision[:-1] * recall[:-1] / np.clip(precision[:-1] + recall[:-1], 1e-9, None)
+    best_idx = int(np.nanargmax(f1_scores))
+    best_threshold = thresholds[best_idx] if thresholds.size else 0.5
+    return (
+        best_threshold,
+        float(precision[best_idx]),
+        float(recall[best_idx]),
+        float(f1_scores[best_idx]),
+        float(average_precision_score(y_true, y_proba)),
+    )
+
+
 class GRUDropoutClassifier(nn.Module):
     """GRU-based binary dropout classifier."""
 
@@ -835,6 +910,17 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="Disable cache loading/persistence.",
     )
+    parser.add_argument(
+        "--gru-epochs",
+        type=int,
+        default=75,
+        help="Number of epochs for GRU training (default: 75).",
+    )
+    parser.add_argument(
+        "--skip-gru",
+        action="store_true",
+        help="Skip GRU training.",
+    )
     return parser.parse_args()
 
 
@@ -848,6 +934,7 @@ def main():
     observation_days = args.observation_days
     prediction_days = args.prediction_days
     sample_size = args.sample_size
+    gru_epochs = args.gru_epochs
 
     results_dir = _default_results_dir()
     os.makedirs(results_dir, exist_ok=True)
@@ -946,6 +1033,9 @@ def main():
         print("BASELINE MODELS (Engineered Features)")
         print("=" * 70)
 
+        metrics_records: List[Dict[str, object]] = []
+        dropout_rate = float(labels.mean())
+
         # Logistic Regression
         lr_model = LogisticRegression(
             class_weight="balanced",
@@ -967,12 +1057,32 @@ def main():
         print(
             f"\n📈 Logistic Regression: Accuracy={lr_metrics['accuracy']:.3f}, AUC={lr_metrics['auc_roc']:.3f}"
         )
+        lr_valid_proba = lr_model.predict_proba(X_feat_valid_scaled)[:, 1]
+        lr_thresh, lr_prec, lr_rec, lr_f1, lr_pr_auc = _best_threshold_stats(
+            y_valid, lr_valid_proba
+        )
+        metrics_records.append(
+            _make_metrics_record(
+                "logistic_regression",
+                lr_metrics["accuracy"],
+                lr_metrics["auc_roc"],
+                observation_days=observation_days,
+                prediction_days=prediction_days,
+                sample_size=sample_size,
+                dropout_rate=dropout_rate,
+                threshold=lr_thresh,
+                precision=lr_prec,
+                recall=lr_rec,
+                f1=lr_f1,
+                pr_auc=lr_pr_auc,
+            )
+        )
 
         # Random Forest
         rf_model = RandomForestClassifier(
-            n_estimators=200,
-            max_depth=10,
-            min_samples_split=5,
+            n_estimators=400,
+            max_depth=16,
+            min_samples_split=2,
             class_weight="balanced",
             random_state=42,
             n_jobs=-1,
@@ -987,6 +1097,26 @@ def main():
         )
         print(
             f"\n🌲 Random Forest: Accuracy={rf_metrics['accuracy']:.3f}, AUC={rf_metrics['auc_roc']:.3f}"
+        )
+        rf_valid_proba = rf_model.predict_proba(X_feat_valid)[:, 1]
+        rf_thresh, rf_prec, rf_rec, rf_f1, rf_pr_auc = _best_threshold_stats(
+            y_valid, rf_valid_proba
+        )
+        metrics_records.append(
+            _make_metrics_record(
+                "random_forest",
+                rf_metrics["accuracy"],
+                rf_metrics["auc_roc"],
+                observation_days=observation_days,
+                prediction_days=prediction_days,
+                sample_size=sample_size,
+                dropout_rate=dropout_rate,
+                threshold=rf_thresh,
+                precision=rf_prec,
+                recall=rf_rec,
+                f1=rf_f1,
+                pr_auc=rf_pr_auc,
+            )
         )
 
         # Feature importance analysis
@@ -1008,9 +1138,9 @@ def main():
         # Gradient Boosting
         sample_weight = class_weights[y_train]
         gb_model = GradientBoostingClassifier(
-            n_estimators=200,
-            learning_rate=0.1,
-            max_depth=5,
+            n_estimators=300,
+            learning_rate=0.05,
+            max_depth=3,
             random_state=42,
         )
         gb_metrics = train_flat_dropout_classifier(
@@ -1025,9 +1155,182 @@ def main():
         print(
             f"\n🔥 Gradient Boosting: Accuracy={gb_metrics['accuracy']:.3f}, AUC={gb_metrics['auc_roc']:.3f}"
         )
+        gb_valid_proba = gb_model.predict_proba(X_feat_valid)[:, 1]
+        gb_thresh, gb_prec, gb_rec, gb_f1, gb_pr_auc = _best_threshold_stats(
+            y_valid, gb_valid_proba
+        )
+        metrics_records.append(
+            _make_metrics_record(
+                "gradient_boosting",
+                gb_metrics["accuracy"],
+                gb_metrics["auc_roc"],
+                observation_days=observation_days,
+                prediction_days=prediction_days,
+                sample_size=sample_size,
+                dropout_rate=dropout_rate,
+                threshold=gb_thresh,
+                precision=gb_prec,
+                recall=gb_rec,
+                f1=gb_f1,
+                pr_auc=gb_pr_auc,
+            )
+        )
+
+        # Simple soft-voting ensemble over feature models
+        try:
+            ensemble_proba = (
+                lr_valid_proba + rf_valid_proba + gb_valid_proba
+            ) / 3.0
+            ensemble_pred = (ensemble_proba >= 0.5).astype(int)
+            ensemble_accuracy = accuracy_score(y_valid, ensemble_pred)
+            ensemble_auc = roc_auc_score(y_valid, ensemble_proba)
+            ens_thresh, ens_prec, ens_rec, ens_f1, ens_pr_auc = _best_threshold_stats(
+                y_valid, ensemble_proba
+            )
+            print(
+                f"\n🤝 Soft-Vote Ensemble (LR+RF+GB): "
+                f"Accuracy={ensemble_accuracy:.3f}, AUC={ensemble_auc:.3f}"
+            )
+            metrics_records.append(
+                _make_metrics_record(
+                    "soft_vote_lr_rf_gb",
+                    ensemble_accuracy,
+                    ensemble_auc,
+                    observation_days=observation_days,
+                    prediction_days=prediction_days,
+                    sample_size=sample_size,
+                    dropout_rate=dropout_rate,
+                    threshold=ens_thresh,
+                    precision=ens_prec,
+                    recall=ens_rec,
+                    f1=ens_f1,
+                    pr_auc=ens_pr_auc,
+                )
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            print(f"⚠️  Unable to compute soft-vote ensemble: {exc}")
+
+        # Stacking ensemble (LR with scaling, RF, GB -> meta LR)
+        stacking_estimators = [
+            (
+                "lr",
+                Pipeline(
+                    [
+                        ("scaler", StandardScaler()),
+                        (
+                            "lr",
+                            LogisticRegression(
+                                class_weight="balanced",
+                                max_iter=1000,
+                                random_state=42,
+                            ),
+                        ),
+                    ]
+                ),
+            ),
+            (
+                "rf",
+                RandomForestClassifier(
+                    n_estimators=400,
+                    max_depth=16,
+                    min_samples_split=2,
+                    class_weight="balanced",
+                    random_state=42,
+                    n_jobs=-1,
+                ),
+            ),
+            (
+                "gb",
+                GradientBoostingClassifier(
+                    n_estimators=300,
+                    learning_rate=0.05,
+                    max_depth=3,
+                    random_state=42,
+                ),
+            ),
+        ]
+
+        stacking_clf = StackingClassifier(
+            estimators=stacking_estimators,
+            final_estimator=LogisticRegression(max_iter=1000, random_state=42),
+            stack_method="predict_proba",
+            passthrough=False,
+            cv=3,
+            n_jobs=-1,
+        )
+
+        stacking_clf.fit(X_feat_train, y_train)
+        stack_valid_proba = stacking_clf.predict_proba(X_feat_valid)[:, 1]
+        stack_pred = (stack_valid_proba >= 0.5).astype(int)
+        stack_accuracy = accuracy_score(y_valid, stack_pred)
+        stack_auc = roc_auc_score(y_valid, stack_valid_proba)
+        stack_thresh, stack_prec, stack_rec, stack_f1, stack_pr_auc = (
+            _best_threshold_stats(y_valid, stack_valid_proba)
+        )
+        print(
+            f"\n🧱 Stacking Ensemble: Accuracy={stack_accuracy:.3f}, AUC={stack_auc:.3f}"
+        )
+        metrics_records.append(
+            _make_metrics_record(
+                "stacking_lr_rf_gb",
+                stack_accuracy,
+                stack_auc,
+                observation_days=observation_days,
+                prediction_days=prediction_days,
+                sample_size=sample_size,
+                dropout_rate=dropout_rate,
+                threshold=stack_thresh,
+                precision=stack_prec,
+                recall=stack_rec,
+                f1=stack_f1,
+                pr_auc=stack_pr_auc,
+            )
+        )
+
+        # Calibrated RF (isotonic)
+        from sklearn.calibration import CalibratedClassifierCV
+
+        rf_base_for_calib = RandomForestClassifier(
+            n_estimators=400,
+            max_depth=16,
+            min_samples_split=2,
+            class_weight="balanced",
+            random_state=42,
+            n_jobs=-1,
+        )
+        calib_clf = CalibratedClassifierCV(
+            rf_base_for_calib, method="isotonic", cv=3, n_jobs=-1
+        )
+        calib_clf.fit(X_feat_train, y_train)
+        calib_valid_proba = calib_clf.predict_proba(X_feat_valid)[:, 1]
+        calib_pred = (calib_valid_proba >= 0.5).astype(int)
+        calib_accuracy = accuracy_score(y_valid, calib_pred)
+        calib_auc = roc_auc_score(y_valid, calib_valid_proba)
+        calib_thresh, calib_prec, calib_rec, calib_f1, calib_pr_auc = (
+            _best_threshold_stats(y_valid, calib_valid_proba)
+        )
+        print(
+            f"\n🎯 Calibrated RF (isotonic): Accuracy={calib_accuracy:.3f}, AUC={calib_auc:.3f}"
+        )
+        metrics_records.append(
+            _make_metrics_record(
+                "calibrated_rf_isotonic",
+                calib_accuracy,
+                calib_auc,
+                observation_days=observation_days,
+                prediction_days=prediction_days,
+                sample_size=sample_size,
+                dropout_rate=dropout_rate,
+                threshold=calib_thresh,
+                precision=calib_prec,
+                recall=calib_rec,
+                f1=calib_f1,
+                pr_auc=calib_pr_auc,
+            )
+        )
 
         # Train GRU on temporal sequences
-        if torch is not None:
+        if torch is not None and not args.skip_gru:
             print("\n" + "=" * 70)
             print("TEMPORAL MODEL (GRU on Sequences)")
             print("=" * 70)
@@ -1035,7 +1338,7 @@ def main():
             gru_model, gru_metrics = train_dropout_gru(
                 sequences,
                 labels,
-                num_epochs=200,
+                num_epochs=gru_epochs,
                 batch_size=64,
                 hidden_size=64,
                 num_layers=2,
@@ -1043,6 +1346,17 @@ def main():
             )
             print(
                 f"\n🎯 GRU: Accuracy={gru_metrics['accuracy']:.3f}, AUC={gru_metrics['auc_roc']:.3f}"
+            )
+            metrics_records.append(
+                _make_metrics_record(
+                    "gru_temporal",
+                    gru_metrics["accuracy"],
+                    gru_metrics["auc_roc"],
+                    observation_days=observation_days,
+                    prediction_days=prediction_days,
+                    sample_size=sample_size,
+                    dropout_rate=dropout_rate,
+                )
             )
 
         # Summary
@@ -1059,10 +1373,19 @@ def main():
         print(
             f"  • Gradient Boosting:   {gb_metrics['accuracy']:.3f} / {gb_metrics['auc_roc']:.3f}"
         )
-        if torch is not None:
+        if "ensemble_proba" in locals():
+            print(
+                f"  • Soft-Vote Ensemble:  {ensemble_accuracy:.3f} / {ensemble_auc:.3f}"
+            )
+        if "stack_accuracy" in locals():
+            print(f"  • Stacking Ensemble:   {stack_accuracy:.3f} / {stack_auc:.3f}")
+        if "calib_accuracy" in locals():
+            print(f"  • Calibrated RF:       {calib_accuracy:.3f} / {calib_auc:.3f}")
+        if torch is not None and "gru_metrics" in locals():
             print(
                 f"  • GRU (temporal):      {gru_metrics['accuracy']:.3f} / {gru_metrics['auc_roc']:.3f}"
             )
+        _save_metrics_records(metrics_records, results_dir)
 
     finally:
         if client is not None:
