@@ -1,3 +1,6 @@
+
+
+
 % This is an example file showing how to use the 'edm_article.cls' LaTeX2e document class file for Conference Proceedings submissions.
 % Based originally on ACM conference template SIGPROC-SP.TEX - VERSION 3.1 and V3.2SP of ACM_PROC_ARTICLE-SP.CLS
 % ----------------------------------------------------------------------------------------------------------------
@@ -10,6 +13,17 @@
 % It is an example which *does* use the .bib file
 
 \documentclass{edm_article}
+
+\usepackage{amssymb}            % Defines common symbols like \mathbb R
+\usepackage{mathtools}          % Extends amsmath, providing common math tools
+\usepackage{mathrsfs}           % Enables \mathscr, which can work in cases that \mathcal does not
+%\mathtoolsset{showonlyrefs}     % Only number equations that are referenced (optional)
+\usepackage{graphicx}           % For including images
+% \usepackage[space]{grffile}     % For spaces in image names
+\usepackage{url}                % For displaying urls
+\usepackage[hidelinks]{hyperref} % Clickable citations and references - load last
+
+
 \begin{document}
 
 \title{A Deep Q-Network Meta-Learner for Adaptive Engagement Prediction in Online Learning}
@@ -126,10 +140,28 @@ We study dynamic model selection for predicting student dropout and engagement p
 
 \keywords{student engagement, dropout prediction, contextual bandit, deep Q-network, model selection}
 
-\section{Introduction}
-Student engagement and dropout prediction in large-scale online courses is a long-standing problem with direct implications for timely intervention. Clickstream traces offer rich, non-intrusive signals (pauses, rewinds, seeks, playback speed changes), but engagement is dynamic and model performance varies across courses, windows, and behaviors. Static models ignore this variability: the best-performing model for early, high-volume learners may differ from that for late, sporadic learners.
+% \section{Introduction}
+% Student engagement and dropout prediction in large-scale online courses is a long-standing problem with direct implications for timely intervention. Clickstream traces offer rich, non-intrusive signals (pauses, rewinds, seeks, playback speed changes), but engagement is dynamic and model performance varies across courses, windows, and behaviors. Static models ignore this variability: the best-performing model for early, high-volume learners may differ from that for late, sporadic learners.
 
-We explore dynamic model selection as a sequential decision-making problem. Instead of fixing a single model or static ensemble, we learn a policy that chooses among strong base predictors for each student window. We compare (1) supervised baselines and static ensembles, (2) an offline contextual bandit meta-policy, and (3) a lightweight DQN trained on an offline buffer of per-sample rewards.
+% We explore dynamic model selection as a sequential decision-making problem. Instead of fixing a single model or static ensemble, we learn a policy that chooses among strong base predictors for each student window. We compare (1) supervised baselines and static ensembles, (2) an offline contextual bandit meta-policy, and (3) a lightweight DQN trained on an offline buffer of per-sample rewards.
+
+\section{Introduction}
+
+Student engagement plays a central role in determining academic success in online and hybrid learning environments. Within these environments, students generate large volumes of video interaction traces including pauses, rewinds, playback adjustments, and revisit sequences. These clickstream patterns serve as rich, non-intrusive behavioral signals that reflect cognitive effort, attention, and motivational state. However, engagement is not a static attribute, nor is it guaranteed. A student’s level of attention and persistence evolves throughout the learning process, influenced by course difficulty, prior knowledge, emotional factors, and the overall course or course material design.
+
+Yet, most analytic systems do not account for this dynamic variability. Traditional approaches typically rely on static machine learning models trained on complete course datasets. These models treat all students and all time periods uniformly, and although on their own they can achieve strong predictive performance, these frameworks ignore the temporal variability and contextual specificity that characterize real engagement patterns. The static nature of current approaches is further conveyed by studies reporting that different models perform best under different conditions. These rigid approaches attempting to capture non-rigid variables, therefore, highlight a key limitation within existing analytic frameworks for engagement modeling --- static approaches are not designed to adapt to evolving student states.
+
+We hypothesize that model selection itself should be framed as a sequential decision-making problem, capturing the dynamic nature of the space. Rather than committing to a single model or static ensemble, an analytic system should dynamically choose the most suitable predictive model at each point in a student’s behavioral trajectory.
+
+Therefore, to address the limitation of model staticity, we introduce a Deep Q-Network (DQN) meta-learner that learns a policy for selecting the optimal model given a representation of a student’s recent clickstream activity. By treating engagement prediction as a Markov decision process, the DQN adapts model selection to temporal patterns in real time, improving predictive accuracy and interpretability compared to current static approaches.
+
+\section{Background}
+Clickstream data have become a central resource for modeling student learning behaviors, engagement, and performance in online environments. Their value is underscored by numerous studies demonstrating that fine-grained video interaction traces such as pauses, rewinds, playback-speed changes, and segment revisits, carry substantial predictive power. Yu et al. showed that MOOC clickstream patterns can be used with basic machine learning models to accurately estimate learning outcomes, illustrating that even simple behavioral signals can reveal strong performance indicators \cite{yu:mooc}. Yürüm et al. further demonstrated that video rewinds, pauses, and repeated segment views are closely correlated with exam performance in university settings, confirming the value of clickstream-derived features as behavioral markers \cite{yurum:video}. Similar findings from Mubarak et al. indicated that LSTM-based sequence models trained on clickstream traces outperform traditional models for performance prediction \cite{mubarak:deep}. Aljohani et al. likewise found that LSTM architectures surpass logistic regression, SVMs, and artificial neural networks when predicting at-risk students using virtual learning environment logs \cite{aljohani:vrle}. 
+
+More recently, however, Liu et al. compared multiple supervised learning models—including logistic regression, k-nearest neighbors, random forests, gradient boosting, CNNs, and LSTMs—finding that while LSTMs often perform best, no single model consistently dominates across courses, time periods, or behavioral contexts \cite{liu:clickstream}.
+
+Collectively, this work establishes two key challenges: student engagement behaviors are highly dynamic, and the relative performance of predictive models varies significantly across datasets and temporal windows. These limitations motivate the need for adaptive modeling approaches.
+
 
 \section{Related Work}
 Prior work has shown that clickstream-derived features (video rewinds, pauses, seeks) correlate with performance and dropout; sequence models can outperform simpler baselines, but no single model consistently dominates across contexts. Static ensembles modestly help, yet they remain fixed. Bandit-style model selection and offline RL offer a path to adapt model choice per state; however, their application to engagement prediction remains underexplored.
@@ -154,6 +186,88 @@ Best single models reach $\sim$0.76 accuracy / $\sim$0.79 AUC (GB) on test. Cali
 
 \subsection{Meta-Policies}
 Contextual bandit: $\sim$0.73--0.75 test accuracy (held-out), stabilizing near the best single model. DQN: $\sim$0.73--0.75 test accuracy; action-match to best-per-sample remains low due to noisy labels and small reward deltas. Scaling to larger caches shows similar ceilings, suggesting limited headroom beyond the best base model.
+
+\section{Results}
+\subsection{Baseline Model Performance}
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lcc}
+\hline
+Model & Accuracy & AUC-ROC \\
+\hline
+Logistic Regression & 0.75 & 0.789 \\
+Random Forest (400/16/2) & 0.72 & 0.785 \\
+Gradient Boosting (300, 0.05, 3) & 0.76 & 0.790 \\
+Calibrated RF (isotonic) & 0.73 & 0.791 \\
+Soft-Vote Ensemble & 0.74 & 0.799 \\
+Stacking (LR+RF+GB) & 0.72 & 0.794 \\
+\hline
+\end{tabular}
+\caption{Dropout baseline results on held-out test (14-day observation/prediction).}
+\end{table}
+
+\subsection{Meta-Policy Performance}
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{lc}
+\hline
+Meta-Policy & Test Accuracy \\
+\hline
+Contextual bandit (soft labels, KL) & 0.73--0.75 \\
+Offline DQN (log-prob reward) & 0.73--0.75 \\
+\hline
+\end{tabular}
+\caption{Meta-policy induced accuracy on held-out test.}
+\end{table}
+
+\subsection{Plots}
+Figures below illustrate feature importance (RF), ROC/PR curves, and threshold trade-offs for dropout prediction (generated by \texttt{analyze\_dropout.py}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../results/dropout_analysis/feature_importance.png}
+\caption{Top features for dropout prediction (RF).}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../results/dropout_analysis/roc_curve.png}
+\caption{ROC curve on validation split.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../results/dropout_analysis/precision_recall.png}
+\caption{Precision-Recall curve and threshold markers.}
+\end{figure}
+
+\subsection{Exploratory Analyses}
+We also summarize exploration outputs that informed feature design and labeling:
+\begin{itemize}
+    \item Survival analysis: Kaplan-Meier curves by modality and milestone funnels (\texttt{survival\_curves\_by\_mode.png}, \texttt{milestone\_achievement\_curves.png}); Cox PH forest plot (\texttt{cox\_forest\_plot.png}) highlights event volume and timing as key factors.
+    \item Temporal patterns: daily/weekly engagement distributions (\texttt{total\_events\_by\_day\_of\_week.png}, \texttt{event\_types\_by\_day\_of\_week.png}), sawtooth/spike timing analyses (\texttt{sawtooth\_analysis\_*.png}, \texttt{spike\_timing\_by\_course.png}) motivating gap/streak/decay features.
+    \item Cohort summaries: dropout by modality and course timelines (\texttt{cumulative\_dropout\_by\_mode.png}, \texttt{course\_instance\_timelines.png}, \texttt{student\_enrollment\_per\_course.png}).
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../research/notebooks/exploration/plots/survival_curves_by_mode.png}
+\caption{Kaplan-Meier survival curves by modality (online vs in-person).}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../research/notebooks/exploration/plots/cox_forest_plot.png}
+\caption{Cox proportional hazards feature effects for dropout risk.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../research/notebooks/exploration/plots/cumulative_dropout_by_mode.png}
+\caption{Cumulative dropout trajectories by modality.}
+\end{figure}
 
 \section{Discussion and Future Work}
 Meta-policies do not yet outperform the strongest single model, likely due to (i) small reward margins between candidates, (ii) noisy best-action labels, and (iii) limited buffer size. Next steps include richer state representations (concatenate per-model probabilities with features), alternative rewards (cost-sensitive correctness), and more conservative offline RL (e.g., CQL) or simpler supervised selectors on model probabilities. We will also extend ensembles and meta-policies to course completion and grade prediction tasks for a unified evaluation.
