@@ -171,12 +171,12 @@ Prior work has shown that clickstream-derived features (video rewinds, pauses, s
 We use EdX clickstream events with a 14-day observation window and 14-day prediction window. For each user-course pair, we construct daily event-count matrices and engineered aggregates (activity volume, timing ratios across thirds/weeks, gaps/streaks, decay rate, content-type ratios). Labels indicate dropout (no activity in the prediction window).
 
 \subsection{Baselines and Ensembles}
-Flat models on engineered features: logistic regression, tuned random forest (400 trees, depth 16, min split 2), tuned gradient boosting (300 trees, lr 0.05, depth 3), calibrated RF, soft-vote, and stacking (LR+RF+GB). Temporal GRU on sequences is optional. Metrics (accuracy, AUC-ROC, PR-AUC, best-F1 threshold) are logged to \texttt{results/dropout\_metrics.csv}.
+Flat models on engineered features: logistic regression, tuned random forest (400 trees, depth 16, min split 2), tuned gradient boosting (300 trees, lr 0.05, depth 3), calibrated RF, soft-vote, and stacking (LR+RF+GB). A simple modality flag (online vs. in-person indicator derived from course ID) is appended to features. Temporal GRU on sequences is optional. Metrics (accuracy, AUC-ROC, PR-AUC, best-F1 threshold) are logged to \texttt{results/dropout\_metrics.csv}.
 
 \subsection{Meta-Policies}
-\textbf{Contextual bandit (meta\_policy\_bandit.py):} Train base models on train folds; label validation samples with soft targets (true-label probabilities per model); train an MLP with KL loss, dropout, and weight decay to predict action probabilities. Evaluate induced prediction accuracy on a held-out test split.
+\textbf{Contextual bandit (meta\_policy\_bandit.py):} Train base models on train folds; label validation samples with soft targets (true-label probabilities per model); state = scaled features concatenated with per-model probabilities (plus modality flag). Train an MLP with KL loss, dropout, and weight decay to predict action probabilities. Evaluate induced prediction accuracy on a held-out test split.
 
-\textbf{Offline DQN (dqn\_meta.py):} Build an offline buffer via CV folds; state = scaled features; actions = argmax model per sample; reward = log-prob lift over a baseline model. Train a small Q-network with target network; evaluate the policy by selecting actions on a held-out test split.
+\textbf{Offline DQN (dqn\_meta.py):} Build an offline buffer via CV folds; state = scaled features concatenated with per-model probabilities (plus modality flag); actions = argmax model per sample; reward = log-prob lift over a baseline model. Train a small Q-network with target network; evaluate the policy by selecting actions on a held-out test split.
 
 \section{Experiments}
 We use 1,000 cached samples (and larger caches for sensitivity checks), with 80/20 train-test splits and 4-fold CV for buffer construction. Metrics reported: accuracy and AUC-ROC for baselines; induced accuracy for meta-policies.
@@ -196,15 +196,15 @@ Contextual bandit: $\sim$0.73--0.75 test accuracy (held-out), stabilizing near t
 \hline
 Model & Accuracy & AUC-ROC \\
 \hline
-Logistic Regression & 0.75 & 0.789 \\
-Random Forest (400/16/2) & 0.72 & 0.785 \\
-Gradient Boosting (300, 0.05, 3) & 0.76 & 0.790 \\
-Calibrated RF (isotonic) & 0.73 & 0.791 \\
-Soft-Vote Ensemble & 0.74 & 0.799 \\
-Stacking (LR+RF+GB) & 0.72 & 0.794 \\
+Logistic Regression & 0.74--0.75 & $\sim$0.79 \\
+Random Forest (400/16/2) & 0.74--0.75 & $\sim$0.79 \\
+Gradient Boosting (300, 0.05, 3) & 0.74--0.76 & $\sim$0.79 \\
+Calibrated RF (isotonic) & 0.77 & $\sim$0.79 \\
+Soft-Vote Ensemble & 0.74 & $\sim$0.80 \\
+Stacking (LR+RF+GB) & 0.73--0.75 & $\sim$0.79 \\
 \hline
 \end{tabular}
-\caption{Dropout baseline results on held-out test (14-day observation/prediction).}
+\caption{Dropout baseline results on held-out test (14-day observation/prediction). Range reflects minor variation across runs; calibrated RF is the best single model observed.}
 \end{table}
 
 \subsection{Meta-Policy Performance}
@@ -215,11 +215,11 @@ Stacking (LR+RF+GB) & 0.72 & 0.794 \\
 \hline
 Meta-Policy & Test Accuracy \\
 \hline
-Contextual bandit (soft labels, KL) & 0.73--0.75 \\
-Offline DQN (log-prob reward) & 0.73--0.75 \\
+Contextual bandit (soft labels, KL; state = features + model probs) & $\sim$0.74--0.75 \\
+Offline DQN (log-prob reward; state = features + model probs) & $\sim$0.74--0.76 \\
 \hline
 \end{tabular}
-\caption{Meta-policy induced accuracy on held-out test.}
+\caption{Meta-policy induced accuracy on held-out test (modality flag and per-model probabilities included in state).}
 \end{table}
 
 \subsection{Plots}
@@ -248,8 +248,12 @@ We also summarize exploration outputs that informed feature design and labeling:
 \begin{itemize}
     \item Survival analysis: Kaplan-Meier curves by modality and milestone funnels (\texttt{survival\_curves\_by\_mode.png}, \texttt{milestone\_achievement\_curves.png}); Cox PH forest plot (\texttt{cox\_forest\_plot.png}) highlights event volume and timing as key factors.
     \item Temporal patterns: daily/weekly engagement distributions (\texttt{total\_events\_by\_day\_of\_week.png}, \texttt{event\_types\_by\_day\_of\_week.png}), sawtooth/spike timing analyses (\texttt{sawtooth\_analysis\_*.png}, \texttt{spike\_timing\_by\_course.png}) motivating gap/streak/decay features.
-    \item Cohort summaries: dropout by modality and course timelines (\texttt{cumulative\_dropout\_by\_mode.png}, \texttt{course\_instance\_timelines.png}, \texttt{student\_enrollment\_per\_course.png}).
+    \item Cohort summaries and flows: dropout by modality and course timelines (\texttt{cumulative\_dropout\_by\_mode.png}, \texttt{course\_instance\_timelines.png}, \texttt{student\_enrollment\_per\_course.png}); learner flow Sankeys/funnels (\texttt{student\_flow\_sankey.png}, \texttt{funnel\_part\_i-iv.png}) that highlight churn points along the course path.
 \end{itemize}
+
+The survival modeling provides time-to-event insight: Kaplan-Meier curves show divergence between modalities and milestones, and Cox hazards indicate which covariates (e.g., log total events, activity days) are protective or risky. These findings justify gap/streak/decay features and inform when to trigger interventions.
+
+The flow/Sankey analyses map learner trajectories across course components, surfacing where transitions fail (e.g., specific modules/exams) and suggesting cohort-specific slices for model evaluation. They complement the engagement classifiers by identifying structural choke points that align with high predicted risk windows.
 
 \begin{figure}[h]
 \centering
@@ -267,6 +271,18 @@ We also summarize exploration outputs that informed feature design and labeling:
 \centering
 \includegraphics[width=0.45\textwidth]{../research/notebooks/exploration/plots/cumulative_dropout_by_mode.png}
 \caption{Cumulative dropout trajectories by modality.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../research/notebooks/exploration/plots/course_instance_timelines.png}
+\caption{Course instance timelines with activity intensity.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\textwidth]{../research/notebooks/exploration/plots/total_events_by_day_of_week.png}
+\caption{Engagement volume by day of week across courses.}
 \end{figure}
 
 \section{Discussion and Future Work}
