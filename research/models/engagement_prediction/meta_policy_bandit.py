@@ -46,9 +46,20 @@ GB_KWARGS = dict(
 )
 
 
-def load_cache(cache_path: str) -> Tuple[np.ndarray, np.ndarray]:
+def load_cache(cache_path: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     data = np.load(cache_path, allow_pickle=True)
-    return data["features"], data["labels"]
+    courses = data["course_ids"] if "course_ids" in data else None
+    return data["features"], data["labels"], courses
+
+
+def _is_online(course_id: str) -> int:
+    try:
+        parts = str(course_id).split("+")
+        if len(parts) >= 2 and "x" in parts[1].lower():
+            return 1
+    except Exception:
+        pass
+    return 0
 
 
 def train_candidates(X_train, y_train) -> Dict[str, object]:
@@ -93,7 +104,7 @@ def train_candidates(X_train, y_train) -> Dict[str, object]:
     return models
 
 
-def build_labels(models: Dict[str, object], X_valid: np.ndarray, y_valid: np.ndarray) -> np.ndarray:
+def build_labels(models: Dict[str, object], X_valid: np.ndarray, y_valid: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Label each sample with best action (max prob of true label) and soft targets."""
     action_list = list(models.keys())
     probs = []
@@ -161,14 +172,14 @@ def train_meta_policy(
 def evaluate_policy(
     meta_model: MetaPolicy,
     models: Dict[str, object],
-    X_scaled: np.ndarray,
+    X_state: np.ndarray,
     X_raw: np.ndarray,
     y: np.ndarray,
     action_list: List[str],
 ) -> Tuple[float, float]:
     device = next(meta_model.parameters()).device
     with torch.no_grad():
-        logits = meta_model(torch.from_numpy(X_scaled).float().to(device))
+        logits = meta_model(torch.from_numpy(X_state).float().to(device))
         actions = logits.argmax(dim=1).cpu().numpy()
 
     chosen_preds = []
@@ -211,7 +222,12 @@ def main():
         raise SystemExit(f"❌ Cache not found: {args.cache_path}")
 
     print(f"📦 Loading cache: {args.cache_path}")
-    X, y = load_cache(args.cache_path)
+    X_raw, y, courses = load_cache(args.cache_path)
+    if courses is not None:
+        modes = np.array([_is_online(c) for c in courses]).reshape(-1, 1)
+        X = np.concatenate([X_raw, modes], axis=1)
+    else:
+        X = X_raw
     X_train_full, X_test, y_train_full, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=42
     )
@@ -235,8 +251,11 @@ def main():
         X_tr, X_val = X_train_full[train_idx], X_train_full[val_idx]
         y_tr, y_val = y_train_full[train_idx], y_train_full[val_idx]
         fold_models = train_candidates(X_tr, y_tr)
-        _, _, _, soft_targets = build_labels(fold_models, X_val, y_val)
-        buffer_states.append(scaler.transform(X_val))
+        _, _, probs, soft_targets = build_labels(fold_models, X_val, y_val)
+        X_val_scaled = scaler.transform(X_val)
+        # State = scaled features concatenated with per-model probabilities
+        state = np.concatenate([X_val_scaled, probs], axis=1)
+        buffer_states.append(state)
         buffer_soft.append(soft_targets)
         print(f"  Fold {fold}: collected {len(y_val)} samples for buffer")
 
@@ -254,9 +273,15 @@ def main():
         dropout=0.2,
     )
 
-    # Evaluate on held-out test
+    # Evaluate on held-out test (state = scaled features + per-model probs)
+    test_probs = []
+    for name in action_list:
+        test_probs.append(models[name].predict_proba(X_test)[:, 1])
+    test_probs = np.stack(test_probs, axis=1)
+    X_test_state = np.concatenate([X_test_scaled, test_probs], axis=1)
+
     _, induced_acc = evaluate_policy(
-        meta_model, models, X_test_scaled, X_test, y_test, action_list
+        meta_model, models, X_test_state, X_test, y_test, action_list
     )
     print(f"🎯 Meta-policy induced prediction accuracy on test: {induced_acc:.3f}")
 

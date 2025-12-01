@@ -55,9 +55,20 @@ class Buffer:
     rewards: np.ndarray  # (N,)
 
 
-def load_cache(cache_path: str) -> Tuple[np.ndarray, np.ndarray]:
+def load_cache(cache_path: str) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     data = np.load(cache_path, allow_pickle=True)
-    return data["features"], data["labels"]
+    courses = data["course_ids"] if "course_ids" in data else None
+    return data["features"], data["labels"], courses
+
+
+def _is_online(course_id: str) -> int:
+    try:
+        parts = str(course_id).split("+")
+        if len(parts) >= 2 and "x" in parts[1].lower():
+            return 1
+    except Exception:
+        pass
+    return 0
 
 
 def train_candidates(X_train, y_train):
@@ -104,7 +115,7 @@ def train_candidates(X_train, y_train):
     return models
 
 
-def build_buffer(models, X_valid, y_valid, baseline_probs=None) -> Buffer:
+def build_buffer(models, X_valid, X_valid_scaled, y_valid, baseline_probs=None) -> Buffer:
     """
     Reward = correctness vs baseline (default: logistic regression proba).
     If baseline_probs provided, reward = (logp_true - logp_true_baseline).
@@ -143,7 +154,9 @@ def build_buffer(models, X_valid, y_valid, baseline_probs=None) -> Buffer:
     )
     rewards = chosen_logp - baseline_logp  # positive if better than baseline
 
-    return Buffer(states=X_valid, actions=best_action, rewards=rewards)
+    states = np.concatenate([X_valid_scaled, probs], axis=1)
+
+    return Buffer(states=states, actions=best_action, rewards=rewards)
 
 
 def build_buffer_cv(
@@ -167,8 +180,10 @@ def build_buffer_cv(
         baseline_probs = fold_models["lr"].predict_proba(X_val)[:, 1]
         # Use scaled states for buffer
         X_val_scaled = scaler.transform(X_val)
-        buf = build_buffer(fold_models, X_val, y_val, baseline_probs=baseline_probs)
-        buffer_states.append(X_val_scaled)
+        buf = build_buffer(
+            fold_models, X_val, X_val_scaled, y_val, baseline_probs=baseline_probs
+        )
+        buffer_states.append(buf.states)
         buffer_actions.append(buf.actions)
         buffer_rewards.append(buf.rewards)
         print(f"  Fold {fold}: collected {len(y_val)} samples (reward mean {buf.rewards.mean():.4f})")
@@ -279,7 +294,13 @@ def main():
         raise SystemExit(f"❌ Cache not found: {args.cache_path}")
 
     print(f"📦 Loading cache: {args.cache_path}")
-    X, y = load_cache(args.cache_path)
+    X_raw, y, courses = load_cache(args.cache_path)
+    # Append simple modality flag to features if available
+    if courses is not None:
+        modes = np.array([_is_online(c) for c in courses]).reshape(-1, 1)
+        X = np.concatenate([X_raw, modes], axis=1)
+    else:
+        X = X_raw
     X_train_full, X_test, y_train_full, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=42
     )
@@ -318,8 +339,14 @@ def main():
     action_list = list(models.keys())
     # For test set, use DQN on scaled states
     with torch.no_grad():
-        test_states = torch.from_numpy(X_test_scaled).float()
-        q_vals = dqn_model(test_states)
+        # Concatenate model probabilities to state for test
+        test_probs = []
+        for name in action_list:
+            test_probs.append(models[name].predict_proba(X_test)[:, 1])
+        test_probs = np.stack(test_probs, axis=1)
+        test_states = np.concatenate([X_test_scaled, test_probs], axis=1)
+        test_states_tensor = torch.from_numpy(test_states).float()
+        q_vals = dqn_model(test_states_tensor)
         test_actions = q_vals.argmax(dim=1).cpu().numpy()
     test_preds = []
     for idx, act in enumerate(test_actions):
