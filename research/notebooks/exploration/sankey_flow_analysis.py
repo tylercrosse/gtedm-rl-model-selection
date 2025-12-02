@@ -685,3 +685,5 @@ fig.write_image(png_path)
 print(f"\n✅ Saved aggregate view to: {html_path} and {png_path}")
 
 print("\n✨ All diagrams generated successfully!")
+
+# %%
