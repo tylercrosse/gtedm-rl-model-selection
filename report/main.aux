@@ -4,13 +4,18 @@
 \providecommand\HyField@AuxAddToCoFields[2]{}
 \citation{dalipi:review}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{\thepage }{section.1}\protected@file@percent }
+\citation{yu:temporal}
 \citation{krawczyk:ensemble}
 \citation{wolpert:stacking}
+\citation{gardner:ensemble}
 \citation{cruz:des}
 \citation{rice:selection}
+\citation{fernandez:metalearning}
 \citation{lan:bandits}
 \citation{levine:offline}
 \citation{mnih:dqn}
+\citation{kumar:cql}
+\citation{berens:early}
 \@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{\thepage }{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Behavioral Analytics for Engagement Modeling}{\thepage }{subsection.2.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Ensemble Learning and Static Aggregation}{\thepage }{subsection.2.2}\protected@file@percent }
@@ -29,33 +34,44 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Meta-Policy Performance}{\thepage }{subsection.5.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Oracle Action Distribution Analysis}{\thepage }{subsection.5.3}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Meta-policy performance on held-out test. Ablation baselines use only model probabilities (no features). DQN (logprob) beats probs-only MLP by 2\%, confirming feature learning. Adding dropout-risk bins to state improves oracle agreement for hybrid reward (32.0\% vs 29.5\%).}}{\thepage }{table.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Oracle model selection by dropout risk level. Stacked bars show percentage of oracle selections for each model within each risk bin. GB (green) dominates low-risk scenarios, LR (red) is favored for mid-risk cases, and RF (blue) leads in high-risk scenarios. This demonstrates clear model specialization across risk levels.}}{\thepage }{figure.1}\protected@file@percent }
+\newlabel{fig:oracle_by_risk}{{1}{\thepage }{Oracle model selection by dropout risk level. Stacked bars show percentage of oracle selections for each model within each risk bin. GB (green) dominates low-risk scenarios, LR (red) is favored for mid-risk cases, and RF (blue) leads in high-risk scenarios. This demonstrates clear model specialization across risk levels}{figure.1}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.4}DQN Behavior Analysis}{\thepage }{subsection.5.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Action distribution comparison across policies. Oracle (dark gray) shows balanced selection with GB preference (31.0\%). DQN (logprob, red) is highly conservative, over-selecting Calib RF (44.0\%) and never picking LR. DQN (hybrid, blue) is more exploratory, over-selecting RF (39.5\%) but achieving higher diversity. Value labels show selection percentages.}}{\thepage }{figure.2}\protected@file@percent }
+\newlabel{fig:policy_comparison}{{2}{\thepage }{Action distribution comparison across policies. Oracle (dark gray) shows balanced selection with GB preference (31.0\%). DQN (logprob, red) is highly conservative, over-selecting Calib RF (44.0\%) and never picking LR. DQN (hybrid, blue) is more exploratory, over-selecting RF (39.5\%) but achieving higher diversity. Value labels show selection percentages}{figure.2}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Sliced Performance by Dropout Risk}{\thepage }{subsection.5.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Model performance by dropout risk level (heatmap). All models achieve high accuracy ($\sim $88\%, green) in low-risk scenarios. In mid-risk scenarios, all models struggle ($\sim $49-54\%, orange/red), with LR performing slightly better (54.1\%). In high-risk scenarios, all models converge to majority-class baseline (74.2\%, yellow-green). Color scale ranges from 0.4 (red) to 0.9 (dark green).}}{\thepage }{figure.3}\protected@file@percent }
+\newlabel{fig:sliced_performance}{{3}{\thepage }{Model performance by dropout risk level (heatmap). All models achieve high accuracy ($\sim $88\%, green) in low-risk scenarios. In mid-risk scenarios, all models struggle ($\sim $49-54\%, orange/red), with LR performing slightly better (54.1\%). In high-risk scenarios, all models converge to majority-class baseline (74.2\%, yellow-green). Color scale ranges from 0.4 (red) to 0.9 (dark green)}{figure.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.6}Plots}{\thepage }{subsection.5.6}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Top features for dropout prediction (RF).}}{\thepage }{figure.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Top features for dropout prediction (RF).}}{\thepage }{figure.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.7}Exploratory Analyses}{\thepage }{subsection.5.7}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces ROC curve on validation split.}}{\thepage }{figure.2}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Precision-Recall curve and threshold markers.}}{\thepage }{figure.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces ROC curve on validation split.}}{\thepage }{figure.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Precision-Recall curve and threshold markers.}}{\thepage }{figure.6}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {6}Discussion and Future Work}{\thepage }{section.6}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Key Findings}{\thepage }{subsection.6.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Kaplan-Meier survival curves by modality (online vs in-person).}}{\thepage }{figure.4}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Cox proportional hazards feature effects for dropout risk.}}{\thepage }{figure.5}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Cumulative dropout trajectories by modality.}}{\thepage }{figure.6}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Course instance timelines with activity intensity.}}{\thepage }{figure.7}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Kaplan-Meier survival curves by modality (online vs in-person).}}{\thepage }{figure.7}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Cox proportional hazards feature effects for dropout risk.}}{\thepage }{figure.8}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Cumulative dropout trajectories by modality.}}{\thepage }{figure.9}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Course instance timelines with activity intensity.}}{\thepage }{figure.10}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Why DQN Nearly Matches but Doesn't Beat Calib RF}{\thepage }{subsection.6.2}\protected@file@percent }
 \bibstyle{abbrv}
 \bibdata{sigproc}
-\bibcite{cruz:des}{1}
-\bibcite{dalipi:review}{2}
-\bibcite{krawczyk:ensemble}{3}
-\bibcite{lan:bandits}{4}
-\bibcite{levine:offline}{5}
-\bibcite{mnih:dqn}{6}
-\bibcite{rice:selection}{7}
-\bibcite{wolpert:stacking}{8}
-\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Engagement volume by day of week across courses.}}{\thepage }{figure.8}\protected@file@percent }
+\bibcite{berens:early}{1}
+\bibcite{cruz:des}{2}
+\bibcite{dalipi:review}{3}
+\bibcite{fernandez:metalearning}{4}
+\bibcite{gardner:ensemble}{5}
+\bibcite{krawczyk:ensemble}{6}
+\bibcite{kumar:cql}{7}
+\bibcite{lan:bandits}{8}
+\bibcite{levine:offline}{9}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Engagement volume by day of week across courses.}}{\thepage }{figure.11}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Next Steps}{\thepage }{subsection.6.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {7}Conclusions}{\thepage }{section.7}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {8}Acknowledgments}{\thepage }{section.8}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {9}References}{\thepage }{section.9}\protected@file@percent }
-\gdef \@abspage@last{6}
+\bibcite{mnih:dqn}{10}
+\bibcite{rice:selection}{11}
+\bibcite{wolpert:stacking}{12}
+\bibcite{yu:temporal}{13}
+\gdef \@abspage@last{8}

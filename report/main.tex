@@ -154,13 +154,17 @@ We study dynamic model selection for predicting student dropout and engagement p
 
 The rapid growth of Massive Open Online Courses (MOOCs) and Learning Management Systems (LMS) has democratized access to education by removing geographical and financial barriers. However, this expansion has revealed a persistent challenge: high student attrition. Unlike traditional classroom environments where physical presence and social accountability encourage persistence, online learning is characterized by high autonomy and low barriers to exit. Dropout rates in MOOCs frequently exceed 90\%, with many learners disengaging within the first few weeks \cite{dalipi:review}.
 
-High dropout rates have significant consequences for multiple stakeholders. Students lose opportunities to acquire certifications and competencies. Institutions face revenue loss and reduced perceived course quality. From a pedagogical perspective, high attrition obscures the effectiveness of instructional design—it is difficult to evaluate curriculum efficacy when most learners never complete the course.
+High dropout rates have significant consequences for multiple stakeholders. Students lose opportunities to acquire certifications and competencies. Institutions face revenue loss and reduced perceived course quality. From a pedagogical perspective, high attrition obscures the effectiveness of instructional design—it is difficult to evaluate curriculum efficacy when most learners never complete the course. 
+% TODO citations needed
 
 Early attrition modeling relied on static demographic variables such as age, gender, prior education, and socioeconomic status. While these factors have descriptive power, they are limited for real-time intervention—an instructor cannot alter a student's background. Furthermore, static profiles fail to capture the dynamic nature of learning. A student's dropout propensity is not fixed at enrollment; it fluctuates based on interaction with course material, motivation, and external pressures.
+% TODO citations needed
 
 Recognizing these limitations, Educational Data Mining (EDM) has shifted toward behavioral analytics. Modern LMS platforms capture detailed logs of student activity—clickstreams—including video pauses, rewinds, playback speed adjustments, assessment attempts, and forum interactions. These behavioral signals are more predictive of academic success than static demographic variables.
+% TODO citations needed
 
 Despite the richness of clickstream data, most dropout prediction approaches remain static. The standard workflow aggregates behavioral features over a fixed observation window and trains a single supervised model (Logistic Regression, Random Forest, or Gradient Boosting) to predict outcomes for all students. This assumes a single decision boundary can generalize across all students and course phases. However, MOOC populations are highly heterogeneous—behavioral patterns signaling "engagement" for a novice may differ substantially from those of an expert. Additionally, the learning environment exhibits concept drift as statistical properties change over time.
+% TODO citations needed
 
 To address heterogeneity and concept drift, we explore a shift from static model fitting to \textbf{adaptive model selection}. Rather than seeking a single best algorithm on average, we frame prediction as a sequential decision-making task: identifying the optimal model for each student at each time point.
 
@@ -168,21 +172,23 @@ To address heterogeneity and concept drift, we explore a shift from static model
 
 \subsection{Behavioral Analytics for Engagement Modeling}
 Clickstream data provides detailed logs of user interactions with the learning platform, offering insight into self-regulated learning behaviors. Common features include activity volume (video views, sessions, assessments attempted, forum posts) and temporal patterns (gaps between sessions, login regularity, session duration). Activity volume serves as a proxy for time-on-task, which correlates with learning achievement. However, the relationship is non-linear—high volume can indicate deep engagement or superficial "binge-watching" that precedes burnout.
+% TODO citations needed
 
-Temporal features are particularly predictive. Successful students often exhibit "sawtooth" activity patterns with engagement spikes aligned to assignment deadlines. Gaps in activity are strong predictors of attrition—longer gaps correspond to exponentially decreasing return probability.
+Temporal features are particularly predictive \cite{yu:temporal}. Successful students often exhibit "sawtooth" activity patterns with engagement spikes aligned to assignment deadlines. Gaps in activity are strong predictors of attrition—longer gaps correspond to exponentially decreasing return probability.
+% TODO citations needed
 
 \subsection{Ensemble Learning and Static Aggregation}
-Ensemble methods combine multiple base models to improve prediction accuracy \cite{krawczyk:ensemble}. Voting ensembles use majority rule (hard voting) or average probabilities (soft voting). Stacking \cite{wolpert:stacking} trains a meta-learner to combine base model predictions. However, these approaches are typically static—weights assigned to base models are fixed after training and applied uniformly to all students. They cannot dynamically select the best model for individual student profiles.
+Ensemble methods combine multiple base models to improve prediction accuracy \cite{krawczyk:ensemble}. Voting ensembles use majority rule (hard voting) or average probabilities (soft voting). Stacking \cite{wolpert:stacking} trains a meta-learner to combine base model predictions. In educational contexts, ensemble methods have shown promise for dropout prediction \cite{gardner:ensemble}. However, these approaches are typically static—weights assigned to base models are fixed after training and applied uniformly to all students. They cannot dynamically select the best model for individual student profiles.
 
 \subsection{Dynamic Classifier Selection and Meta-Learning}
 Dynamic Classifier Selection (DCS) \cite{cruz:des} posits that different models have different "regions of competence" within the feature space. Rather than averaging predictions, DCS selects the best model per instance based on context.
 
-Meta-learning addresses the Algorithm Selection Problem \cite{rice:selection}: for a given instance $x$, which algorithm $a$ yields the best performance? We apply this at the student level, treating each student's temporal state as a "micro-dataset" requiring a tailored model.
+Meta-learning addresses the Algorithm Selection Problem \cite{rice:selection}: for a given instance $x$, which algorithm $a$ yields the best performance? Prior work has applied meta-learning to predict student performance in virtual learning environments \cite{fernandez:metalearning}. We extend this by treating each student's temporal state as a "micro-dataset" requiring a tailored model at each time point.
 
 \subsection{Sequential Decision Making and Reinforcement Learning}
 Reinforcement Learning (RL) frames model selection as a control problem: an agent observes a context (student state), selects an action (model), and receives a reward (prediction accuracy). Contextual bandits \cite{lan:bandits} simplify RL by making independent decisions per context without long-term state transitions, enabling sample-efficient learning of context-to-model mappings.
 
-Educational research typically uses historical data without real-time interaction. This makes model selection an \textbf{Offline RL} problem \cite{levine:offline}—the agent must learn from a fixed buffer of past experiences. Deep Q-Networks (DQN) \cite{mnih:dqn} combine Q-learning with neural networks to approximate the value function. Here, DQN outputs a Q-value $Q(s,a)$ for each model $a$ given student state $s$, representing the expected accuracy of selecting that model. The state includes both engineered features and base model probabilities, allowing the DQN to learn when each model excels.
+Educational research typically uses historical data without real-time interaction. This makes model selection an \textbf{Offline RL} problem \cite{levine:offline}—the agent must learn from a fixed buffer of past experiences. Deep Q-Networks (DQN) \cite{mnih:dqn} combine Q-learning with neural networks to approximate the value function. Offline RL methods like Conservative Q-Learning \cite{kumar:cql} address distributional shift by regularizing learned policies to stay close to the behavioral policy. Here, DQN outputs a Q-value $Q(s,a)$ for each model $a$ given student state $s$, representing the expected accuracy of selecting that model. The state includes both engineered features and base model probabilities, allowing the DQN to learn when each model excels. Recent work has demonstrated the effectiveness of early prediction systems for student dropout in higher education \cite{berens:early}, motivating the application of RL-based adaptive selection.
 
 \textbf{Probabilities-Only vs. Feature-Based Meta-Learning:} A critical question is whether meta-learners exploit behavioral features or merely aggregate base model probabilities (stacking). Comparing meta-learners trained on full features (clickstreams + probabilities) versus probabilities-only reveals whether clickstream features contain second-order signal—not just predicting dropout, but predicting when specific models fail.
 
@@ -281,51 +287,76 @@ DQN (hybrid + risk bins) & 0.740 & 0.788 & \textbf{32.0\%} \\
 \caption{Meta-policy performance on held-out test. Ablation baselines use only model probabilities (no features). DQN (logprob) beats probs-only MLP by 2\%, confirming feature learning. Adding dropout-risk bins to state improves oracle agreement for hybrid reward (32.0\% vs 29.5\%).}
 \end{table}
 
-% TODO [HIGH]: Add figure showing oracle action distribution as bar chart
-% TODO [HIGH]: Add figure comparing oracle vs DQN (logprob) vs DQN (hybrid) action distributions side-by-side
-% TODO [MEDIUM]: Add statistical test for whether dropout rate differs significantly across oracle action groups
 \subsection{Oracle Action Distribution Analysis}
-Analysis of oracle actions (best model per sample) reveals model specialization:
+Analysis of oracle actions (best model per sample) reveals model specialization. Figure~\ref{fig:oracle_by_risk} shows the oracle's model selection strategy stratified by dropout risk level. In low-risk scenarios, GB dominates ($\sim$65\% of selections), leveraging its strength at confident "no dropout" predictions. In mid-risk scenarios, LR becomes the preferred choice ($\sim$40\%), excelling at balanced/uncertain cases. In high-risk scenarios, RF is selected most ($\sim$40\%), though all models struggle equally in this region.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{../results/figures/oracle_by_risk_bin.png}
+\caption{Oracle model selection by dropout risk level. Stacked bars show percentage of oracle selections for each model within each risk bin. GB (green) dominates low-risk scenarios, LR (red) is favored for mid-risk cases, and RF (blue) leads in high-risk scenarios. This demonstrates clear model specialization across risk levels.}
+\label{fig:oracle_by_risk}
+\end{figure}
+
+Overall oracle distribution across all samples:
 \begin{itemize}
-    \item \textbf{GB (31.5\%):} Selected most often; excels for low-dropout cases (dropout rate 0.111)
-    \item \textbf{LR (25.0\%):} Second most common; best for high-dropout cases (dropout rate 0.800)
-    \item \textbf{RF (18.5\%):} Moderate dropout scenarios (dropout rate 0.405)
-    \item \textbf{Calib RF (15.0\%):} Despite being best overall model, only optimal 15\% of time (very confident cases, dropout rate 0.067)
-    \item \textbf{Stacking (10.0\%):} Edge cases (dropout rate 0.150)
+    \item \textbf{GB (31.0\%):} Selected most often; excels for low-dropout cases
+    \item \textbf{LR (22.0\%):} Second most common; best for high-dropout cases
+    \item \textbf{Calib RF (19.5\%):} Despite being best overall model, only optimal $\sim$20\% of time
+    \item \textbf{RF (16.5\%):} Selected for moderate-to-high dropout scenarios
+    \item \textbf{Stacking (11.0\%):} Edge cases where ensemble aggregation helps
 \end{itemize}
 
 \textbf{Key insight:} The "best overall model" is not the best model everywhere. Different models excel in different regions of feature space, motivating dynamic selection.
 
-% TODO [HIGH]: Add table showing conditional accuracy (when DQN picks model X, accuracy = Y)
-% TODO [HIGH]: Add figure showing Q-value distributions per action (box plot or violin plot)
-% TODO [MEDIUM]: Report mean±std for action percentages across seeds
 \subsection{DQN Behavior Analysis}
-DQN with logprob reward learns a conservative policy:
+Figure~\ref{fig:policy_comparison} compares the action distributions of the oracle, DQN (logprob), and DQN (hybrid). DQN with logprob reward learns a conservative policy that heavily favors Calib RF (44.0\% selection rate vs oracle's 19.5\%), never selects LR (0\% vs oracle's 22.0\%), and achieves only modest oracle agreement (12.5\%). In contrast, DQN with hybrid reward explores more aggressively, over-selecting RF (39.5\% vs oracle's 16.5\%) while achieving higher oracle agreement (29.5\%).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{../results/figures/policy_comparison.png}
+\caption{Action distribution comparison across policies. Oracle (dark gray) shows balanced selection with GB preference (31.0\%). DQN (logprob, red) is highly conservative, over-selecting Calib RF (44.0\%) and never picking LR. DQN (hybrid, blue) is more exploratory, over-selecting RF (39.5\%) but achieving higher diversity. Value labels show selection percentages.}
+\label{fig:policy_comparison}
+\end{figure}
+
+Key observations:
 \begin{itemize}
-    \item Selects calib\_rf 52.5\% of time (vs oracle's 15\%)
-    \item Never selects LR (vs oracle's 25\%)
-    \item Only 12.5\% agreement with oracle
-    \item Q-values favor calib\_rf (mean=0.557 vs others $\sim$0.35)
-    \item When stacking is selected: 90.9\% accuracy (underutilized!)
+    \item \textbf{DQN (logprob):} Conservative strategy
+    \begin{itemize}
+        \item Selects Calib RF 44.0\% of time (vs oracle's 19.5\%)
+        \item Never selects LR (vs oracle's 22.0\%)
+        \item Only 12.5\% agreement with oracle
+        \item When Stacking is selected: 90.9\% accuracy (underutilized!)
+    \end{itemize}
+    \item \textbf{DQN (hybrid):} Exploratory strategy
+    \begin{itemize}
+        \item Over-selects RF (39.5\% vs oracle's 16.5\%)
+        \item More uniform distribution across models
+        \item 29.5\% agreement with oracle (highest among DQN variants)
+        \item When Calib RF is selected: 87.5\% accuracy (but rarely chosen at 8.5\%)
+    \end{itemize}
 \end{itemize}
 
-\textbf{Interpretation:} DQN learned "always pick best-average model" — a rational offline RL strategy achieving 76\% (vs calib\_rf's 77\%).
+\textbf{Interpretation:} DQN (logprob) learned "always pick best-average model" — a rational offline RL strategy achieving 76.0\% accuracy (vs Calib RF's 77.0\%). DQN (hybrid) explores more but struggles to match logprob's accuracy (74.0\%), suggesting the challenge of learning context-dependent selection from offline data without online exploration.
 
-% TODO [HIGH]: Add table with actual sliced performance numbers
-% TODO [MEDIUM]: Add figure showing oracle selection percentage by risk bin
 \subsection{Sliced Performance by Dropout Risk}
-To answer RQ3 (\textit{When does dynamic selection help?}), we evaluate performance stratified by dropout probability bins. We compute the mean predicted dropout probability across all models for each sample and partition into three bins: low risk ($<$0.33), mid risk (0.33--0.67), and high risk ($>$0.67).
+To answer RQ3 (\textit{When does dynamic selection help?}), we evaluate performance stratified by dropout probability bins. We compute the mean predicted dropout probability across all models for each sample and partition into three bins: low risk ($<$0.33), mid risk (0.33--0.67), and high risk ($>$0.67). Figure~\ref{fig:sliced_performance} visualizes model accuracy across these risk levels.
 
-\textbf{Low Risk Bin (12\% dropout rate, n=108):} All models achieve $\sim$88\% accuracy with minimal variance. Oracle selects GB most often (39.8\%), as it excels at confident "no dropout" predictions. Oracle achieves 88.9\%, only marginally better than individual models.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{../results/figures/sliced_performance_heatmap.png}
+\caption{Model performance by dropout risk level (heatmap). All models achieve high accuracy ($\sim$88\%, green) in low-risk scenarios. In mid-risk scenarios, all models struggle ($\sim$49-54\%, orange/red), with LR performing slightly better (54.1\%). In high-risk scenarios, all models converge to majority-class baseline (74.2\%, yellow-green). Color scale ranges from 0.4 (red) to 0.9 (dark green).}
+\label{fig:sliced_performance}
+\end{figure}
 
-\textbf{Mid Risk Bin (50\% dropout rate, n=62):} The most challenging scenario with maximum model disagreement. LR is selected 40.3\% by oracle (best for balanced/uncertain cases), followed by GB (25.8\%). Accuracy variance is high: LR 53.2\% vs GB 48.4\%. Oracle achieves 69.4\%—demonstrating that model selection matters most in this region.
+\textbf{Low Risk Bin (12\% dropout rate, n=108):} All models achieve $\sim$88\% accuracy (dark green in heatmap) with minimal variance—models are essentially interchangeable in this easy regime. Oracle selects GB most often (see Figure~\ref{fig:oracle_by_risk}), as it excels at confident "no dropout" predictions. Oracle achieves 88.9\%, only marginally better than individual models.
 
-\textbf{High Risk Bin (77\% dropout rate, n=30):} RF is selected 43.3\% by oracle, but all models achieve exactly 76.7\% accuracy (simply predicting the majority class). Oracle also achieves 76.7\%, confirming no model provides value in this extreme region.
+\textbf{Mid Risk Bin (50\% dropout rate, n=62):} The most challenging scenario (orange/red in heatmap) with maximum model disagreement. All models achieve 49-54\% accuracy, barely above random chance for this balanced class distribution. LR performs slightly better (54.1\%) and is selected 40.3\% by oracle (best for balanced/uncertain cases). This bin has the highest potential for dynamic selection gains, though absolute performance remains low due to inherent difficulty.
 
-\textbf{Key insight:} Dynamic model selection helps most in \textbf{low-risk and mid-risk bins} where models exhibit specialization (GB for low-risk, LR for mid-risk). In the high-risk bin, all models converge to majority-class prediction, making dynamic selection unnecessary.
+\textbf{High Risk Bin (77\% dropout rate, n=30):} All models achieve exactly 74.2\% accuracy (yellow-green in heatmap), simply predicting the majority class. RF is selected 43.3\% by oracle, but this provides no accuracy benefit. Oracle also achieves 74.2\%, confirming no model provides value in this extreme region where the base rate dominates.
+
+\textbf{Key insight:} Dynamic model selection helps most in \textbf{low-risk and mid-risk bins} where models exhibit specialization (GB for low-risk, LR for mid-risk). The heatmap reveals that \textbf{mid-risk is the hardest regime} (orange/red), where models disagree most and oracle selection could theoretically help—but absolute performance remains poor for all models. In the high-risk bin, all models converge to majority-class prediction (all cells same value), making dynamic selection unnecessary.
 
 % TODO [HIGH]: Move exploratory plots to appendix, keep only key results figures in main text
-% TODO [HIGH]: Add new figures: oracle action distribution, DQN action comparison, sliced performance
 % TODO [MEDIUM]: Ensure all figures have alt text for accessibility
 \subsection{Plots}
 Figures below illustrate feature importance (RF), ROC/PR curves, and threshold trade-offs for dropout prediction (generated by \texttt{analyze\_dropout.py}).
