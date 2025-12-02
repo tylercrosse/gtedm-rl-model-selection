@@ -142,6 +142,10 @@ def _categorize_event(event_type: str) -> str:
     if not isinstance(event_type, str):
         return "other"
     lowered = event_type.lower()
+    if "seek_video" in lowered:
+        return "seek_video"
+    if "speed_change_video" in lowered:
+        return "speed_change_video"
     if "video" in lowered:
         return "video"
     if "problem" in lowered:
@@ -301,7 +305,7 @@ def extract_engagement_features(client, user_id, course_id, horizon_days=14):
 
         # Event category breakdown
         categories = all_events_df["event_category"].value_counts()
-        for cat in ['video', 'problem', 'social', 'completion', 'other']:
+        for cat in ['video', 'problem', 'social', 'completion', 'seek_video', 'speed_change_video', 'other']:
             features[f'{cat}_events'] = categories.get(cat, 0)
             features[f'{cat}_ratio'] = categories.get(cat, 0) / features['total_events']
 

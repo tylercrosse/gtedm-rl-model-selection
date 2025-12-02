@@ -158,6 +158,8 @@ def _fetch_daily_sequence(
         "problem_events",
         "social_events",
         "completion_events",
+        "seek_events",
+        "speed_change_events",
         "other_events",
     ]
     daily_matrix = np.zeros((num_days, len(feature_names)), dtype=np.float32)
@@ -174,7 +176,9 @@ def _fetch_daily_sequence(
         daily_matrix[day_idx, 2] = counts.get("problem", 0)
         daily_matrix[day_idx, 3] = counts.get("social", 0)
         daily_matrix[day_idx, 4] = counts.get("completion", 0)
-        daily_matrix[day_idx, 5] = counts.get("other", 0)
+        daily_matrix[day_idx, 5] = counts.get("seek_video", 0)
+        daily_matrix[day_idx, 6] = counts.get("speed_change_video", 0)
+        daily_matrix[day_idx, 7] = counts.get("other", 0)
 
     return daily_matrix
 
@@ -228,7 +232,9 @@ def _compute_engagement_features(sequence: np.ndarray) -> Dict[str, float]:
     problem_events = sequence[:, 2]
     social_events = sequence[:, 3]
     completion_events = sequence[:, 4]
-    other_events = sequence[:, 5]
+    seek_events = sequence[:, 5]
+    speed_change_events = sequence[:, 6]
+    other_events = sequence[:, 7]
 
     # Basic aggregates
     total_count = total_events.sum()
@@ -254,6 +260,15 @@ def _compute_engagement_features(sequence: np.ndarray) -> Dict[str, float]:
         else 0.0,
         "completion_ratio": float(completion_events.sum() / total_count)
         if total_count > 0
+        else 0.0,
+        "seek_ratio": float(seek_events.sum() / total_count)
+        if total_count > 0
+        else 0.0,
+        "speed_change_ratio": float(speed_change_events.sum() / total_count)
+        if total_count > 0
+        else 0.0,
+        "seek_per_video_ratio": float(seek_events.sum() / video_events.sum())
+        if video_events.sum() > 0
         else 0.0,
         # Consistency metrics
         "event_variance": float(np.var(total_events)),
@@ -297,6 +312,8 @@ def _compute_engagement_features(sequence: np.ndarray) -> Dict[str, float]:
                     problem_events.sum() > 0,
                     social_events.sum() > 0,
                     completion_events.sum() > 0,
+                    seek_events.sum() > 0,
+                    speed_change_events.sum() > 0,
                     other_events.sum() > 0,
                 ]
             )

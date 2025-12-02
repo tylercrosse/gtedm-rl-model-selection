@@ -3,6 +3,9 @@ Improved offline DQN for dynamic model selection with:
 1. Multiple reward shaping strategies (logprob, clipped correctness, oracle matching, margin)
 2. Comprehensive action logging and analysis
 3. Q-value distribution monitoring
+4. Dropout-risk bin feature in state (helps DQN learn when to pick LR vs GB)
+
+State representation: [22-23 features, 5 model probs, mean_prob, 3 risk bins] = 31-32 dim
 
 Run with different reward types:
     # Original log-probability reward
@@ -263,8 +266,23 @@ def build_buffer(
     baseline_idx = action_list.index("lr")
     rewards = compute_rewards(probs, preds, y_valid, best_action, reward_type, baseline_idx)
 
-    # State: [scaled features, model probabilities]
-    states = np.concatenate([X_valid_scaled, probs], axis=1)
+    # Add dropout-risk bin feature
+    # Mean probability across models indicates overall dropout risk
+    mean_prob = probs.mean(axis=1, keepdims=True)  # (N, 1)
+
+    # Bin into 3 categories: low (<0.33), mid (0.33-0.67), high (>0.67)
+    dropout_risk_bin = np.zeros((len(mean_prob), 3))  # One-hot encoding
+    low_risk = mean_prob.flatten() < 0.33
+    high_risk = mean_prob.flatten() > 0.67
+    mid_risk = ~low_risk & ~high_risk
+    dropout_risk_bin[low_risk, 0] = 1
+    dropout_risk_bin[mid_risk, 1] = 1
+    dropout_risk_bin[high_risk, 2] = 1
+
+    # State: [scaled features, model probabilities, mean_prob, dropout_risk_bin]
+    # Original: 22-23 features + 5 probs = 27-28 dim
+    # New: 22-23 features + 5 probs + 1 mean_prob + 3 risk_bins = 31-32 dim
+    states = np.concatenate([X_valid_scaled, probs, mean_prob, dropout_risk_bin], axis=1)
 
     return Buffer(
         states=states,
@@ -501,8 +519,20 @@ def evaluate_dqn(
         test_probs.append(models[name].predict_proba(X_test)[:, 1])
     test_probs = np.stack(test_probs, axis=1)
 
-    # Build test states
-    test_states = np.concatenate([X_test_scaled, test_probs], axis=1)
+    # Add dropout-risk bin features (same as in build_buffer)
+    mean_prob = test_probs.mean(axis=1, keepdims=True)  # (N, 1)
+
+    # Bin into 3 categories: low (<0.33), mid (0.33-0.67), high (>0.67)
+    dropout_risk_bin = np.zeros((len(mean_prob), 3))  # One-hot encoding
+    low_risk = mean_prob.flatten() < 0.33
+    high_risk = mean_prob.flatten() > 0.67
+    mid_risk = ~low_risk & ~high_risk
+    dropout_risk_bin[low_risk, 0] = 1
+    dropout_risk_bin[mid_risk, 1] = 1
+    dropout_risk_bin[high_risk, 2] = 1
+
+    # Build test states: [scaled features, model probabilities, mean_prob, dropout_risk_bin]
+    test_states = np.concatenate([X_test_scaled, test_probs, mean_prob, dropout_risk_bin], axis=1)
 
     # Get DQN actions
     with torch.no_grad():
