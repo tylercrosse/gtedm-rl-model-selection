@@ -19,6 +19,7 @@
 \usepackage{mathrsfs}           % Enables \mathscr, which can work in cases that \mathcal does not
 %\mathtoolsset{showonlyrefs}     % Only number equations that are referenced (optional)
 \usepackage{graphicx}           % For including images
+\usepackage{booktabs}           % For professional tables
 % \usepackage[space]{grffile}     % For spaces in image names
 \usepackage{url}                % For displaying urls
 \usepackage[hidelinks]{hyperref} % Clickable citations and references - load last
@@ -193,7 +194,7 @@ Educational research typically uses historical data without real-time interactio
 % TODO [MEDIUM]: Consider renaming to "Methodology" for consistency with EDM style
 \section{Methods}
 \subsection{Data and Features}
-\textbf{Dataset.} We use EdX clickstream event data comprising 10,000 user-course pairs spanning 8,514 unique students across 43 courses. The dataset exhibits a 35.9\% dropout rate, where dropout is defined as complete inactivity during the prediction window. Each sample is constructed from a 14-day observation window followed by a 14-day prediction window.
+\textbf{Dataset.} We use EdX clickstream event data comprising 10,000 user-course pairs spanning 8,514 unique students across 43 courses. The dataset exhibits a 35.9\% dropout rate, where dropout is defined as complete inactivity during the prediction window. Each sample is constructed from a 14-day observation window followed by a 14-day prediction window—a configuration validated through ablation study (see Table~\ref{tab:window_ablation}).
 
 \textbf{Sampling and Inclusion Criteria.} The full EdX dataset contains 149,897 students enrolled in 52 courses (223,505 user-course pairs, 84.5 million events). We apply inclusion criteria to focus on learners with sufficient engagement for meaningful temporal modeling: (1) $\geq$10 total events, (2) $\geq$3 active days, and (3) activity span $\geq$28 days (to accommodate both observation and prediction windows). These criteria yield 34,303 qualifying user-course pairs from 21,990 students (56.7 million events, 1,654 events/pair average vs. 378 events/pair in full dataset). From this qualifying population, we randomly sample 10,000 pairs (29.2\% sampling rate), ensuring broad coverage across courses. This sampling strategy introduces selection bias toward engaged learners, excluding casual browsers who never return after initial enrollment. While this limits generalizability to all MOOC enrollments, it targets the pedagogically relevant population for early intervention systems—students who demonstrate initial commitment but face potential dropout during active participation.
 
@@ -278,6 +279,26 @@ Stacking (LR+RF+GB) & 0.73--0.75 & $\sim$0.79 \\
 \hline
 \end{tabular}
 \caption{Dropout baseline results on held-out test (14-day observation/prediction). Range reflects minor variation across runs; calibrated RF is the best single model observed.}
+\end{table}
+
+\subsection{Window Configuration Ablation}
+To validate the 14-day window choice, we conduct an ablation study across 16 configurations (observation $\times$ prediction windows of 7, 14, 21, 28 days). Table~\ref{tab:window_ablation} summarizes key configurations. Critically, dropout rates vary from 19.5\% (7d obs, 28d pred) to 47.0\% (28d obs, 7d pred), making accuracy comparisons misleading. By AUC (class-balance invariant), \textbf{all models achieve best discrimination with longer observation windows}: the (28d, 7d) configuration yields 0.87 average AUC vs. 0.79 for (14d, 14d). However, the (28d, 7d) configuration requires waiting 4 weeks before prediction—too late for proactive intervention. The (14d, 14d) configuration balances early intervention (2 weeks) with reasonable discrimination (0.79 AUC), representing a principled design choice for practical deployment rather than a tuned optimum.
+
+\begin{table}[h]
+\centering
+\caption{Window configuration ablation (1,000 samples per configuration). Dropout rate varies systematically with window choice. By AUC, longer observation windows improve discrimination, but delay intervention timing.}
+\label{tab:window_ablation}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{cccccc}
+\hline
+Obs & Pred & Dropout & Avg Acc & Avg AUC & Use Case \\
+\hline
+7d & 14d & 33.5\% & 0.750 & 0.790 & Early proactive \\
+\textbf{14d} & \textbf{14d} & \textbf{33.7\%} & \textbf{0.746} & \textbf{0.791} & \textbf{Balanced (ours)} \\
+21d & 14d & 35.0\% & 0.760 & 0.839 & More confident \\
+28d & 7d & 47.0\% & 0.812 & 0.870 & Reactive precise \\
+\hline
+\end{tabular}
 \end{table}
 
 \subsection{Meta-Policy Performance}
@@ -499,7 +520,7 @@ Our current approach uses fixed 14-day observation windows from students' first 
 
 \textbf{Progression-aware sampling:} Students exhibit different dropout patterns at different course stages. Early dropout (days 1-14) is driven by initial engagement and difficulty shock, while late dropout (days 30+) reflects sustained motivation and accumulated frustration. A multi-window approach could generate multiple samples per student at different temporal stages (early/sustained/mid-course), enabling meta-learners to answer "which model for which stage?" This approach requires careful train/test splitting by student ID to avoid data leakage, but could capture progression dynamics absent in current fixed-window modeling.
 
-\textbf{Modality-adaptive windows:} The 5$\times$ engagement difference between in-person students (45.4 active days) and online MOOC learners (14.0 active days) suggests different dropout timescales. In-person students may benefit from longer observation windows (28 days) that capture sustained engagement patterns, while online learners experiencing rapid churn may peak at shorter windows (7 days) enabling earlier intervention. Window-length ablation studies stratified by modality could reveal optimal temporal scales for each population.
+\textbf{Modality-adaptive windows:} The 5$\times$ engagement difference between in-person students (45.4 active days) and online MOOC learners (14.0 active days) suggests different dropout timescales. Our window ablation study (Table~\ref{tab:window_ablation}) confirms that longer observation windows improve discrimination (0.87 AUC at 28d obs vs. 0.79 at 14d obs), but this benefit must be weighed against intervention timing. In-person students may tolerate longer observation windows given their extended engagement spans, while online learners experiencing rapid churn require shorter windows for timely intervention. Future work could stratify window-length analysis by modality to reveal optimal temporal scales for each population.
 
 \textbf{Milestone-aware modeling:} Exploratory analysis shows periodic engagement spikes around assessment deadlines ("sawtooth patterns"), suggesting dropout risk varies by proximity to course milestones. If course structure metadata (exam dates, assignment deadlines) becomes available, sampling windows relative to these decision points could improve prediction and better align with pedagogical intervention opportunities.
 
@@ -525,7 +546,7 @@ This work provides a comprehensive investigation of dynamic model selection for 
 While our DQN does not yet surpass the best individual model (0.760 vs. 0.770), it comes within 1\% and provides critical insights into when and why dynamic selection helps. The sliced evaluation reveals that the oracle upper bound (0.825) is driven primarily by performance in mid-risk bins, where model specialization matters most. This work establishes dropout-risk stratification as a key dimension for understanding adaptive model selection in educational contexts.
 
 %ACKNOWLEDGMENTS are optional
-\section{Acknowledgments}
+\section*{Acknowledgments}
 %
 
 %
@@ -538,5 +559,33 @@ While our DQN does not yet surpass the best individual model (0.760 vs. 0.770), 
 %  and remember to run:
 % latex bibtex latex latex
 % to resolve all references
+
+%
+% APPENDIX
+%
+\appendix
+\section{Window Configuration Ablation: Detailed Analysis}
+
+To validate the 14-day observation and prediction window configuration, we conducted a comprehensive ablation study across 16 window combinations (observation $\times$ prediction: 7, 14, 21, 28 days). Figure~\ref{fig:window_ablation_heatmap} visualizes model accuracy across all configurations as heatmaps.
+
+\begin{figure*}[h]
+\centering
+\includegraphics[width=\textwidth]{../results/window_ablation/window_ablation_heatmap.png}
+\caption{Dropout prediction accuracy by window configuration (1,000 samples per configuration). Each heatmap shows one model's performance across observation windows (rows) and prediction windows (columns). Color indicates accuracy: dark green = high ($\sim$0.85), red = low ($\sim$0.65). Key observations: (1) All models achieve highest accuracy in the top-left and bottom-right corners, corresponding to (7d obs, 28d pred) and (28d obs, 7d pred) configurations. (2) However, these high-accuracy regions have systematically different dropout rates (19.5\% and 47.0\% respectively), making accuracy misleading. (3) By AUC (class-balance invariant, see Table~\ref{tab:window_ablation}), longer observation windows consistently improve discrimination. (4) The current (14d, 14d) configuration (highlighted in Table~\ref{tab:window_ablation}) achieves moderate accuracy (0.75) and AUC (0.79), representing a principled balance between early intervention timing and prediction quality.}
+\label{fig:window_ablation_heatmap}
+\end{figure*}
+
+\subsection{Key Findings from Window Ablation}
+
+\textbf{1. Dropout Rate Varies Systematically:} The most critical finding is that dropout rates vary from 19.5\% to 49.9\% across window configurations. Configurations with long prediction windows (e.g., 7d obs + 28d pred) have low dropout rates because many students "return" during the extended observation period, making the prediction task trivially easy (majority-class baseline: 80.5\% accuracy).
+
+\textbf{2. All Models Agree on Best AUC:} When evaluated by AUC (which is invariant to class imbalance), all four model families (Logistic Regression, Random Forest, Gradient Boosting, Calibrated RF) achieve peak discrimination with the (28d obs, 7d pred) configuration (average AUC: 0.87). This makes intuitive sense: more behavioral data (28 days) enables better predictions.
+
+\textbf{3. Intervention Timing Trade-off:} The (28d, 7d) "optimal" configuration requires waiting 4 weeks before making predictions—too late for many early-intervention scenarios. Students who dropout in weeks 1-3 cannot be helped. The (14d, 14d) configuration balances: (a) early prediction (after just 2 weeks), (b) reasonable AUC (0.79, leaving room for model improvements), and (c) moderate class balance (34\% dropout).
+
+\textbf{4. Model Ranking is Stable:} Despite accuracy fluctuations across windows, model \textit{ranking} remains consistent. Calibrated RF, Gradient Boosting, and ensemble methods consistently outperform logistic regression across all 16 configurations, validating that our baseline comparisons are not artifacts of window choice.
+
+\textbf{5. Implications for Modality-Specific Modeling:} Given the 5$\times$ engagement difference between in-person (45.4 active days) and online MOOC students (14.0 active days), future work could explore modality-specific windows. In-person students may benefit from (28d, 14d) configurations that capture sustained engagement patterns, while online learners may require (7d, 14d) for rapid early warning.
+
 %
 \end{document}
