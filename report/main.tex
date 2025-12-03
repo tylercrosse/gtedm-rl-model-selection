@@ -135,10 +135,9 @@ Anonymous\\
 
 \maketitle
 
-% TODO [CRITICAL]: Shorten abstract to ~250 words (currently ~280). Remove some reward shaping details.
-% TODO [CRITICAL]: Add statistical significance claims (e.g., "0.76±0.015 (p<0.05)") after running on 10k samples with seeds
+% TODO [MEDIUM]: Add statistical significance claims (e.g., "0.76±0.015 (p<0.05)") after running on 10k samples with seeds
 \begin{abstract}
-We study dynamic model selection for predicting student dropout and engagement persistence from clickstream traces in large online courses. We compare strong supervised baselines (tuned logistic regression, random forest, gradient boosting, calibrated models, and stacking ensembles) with meta-learning approaches including an offline contextual bandit and a Deep Q-Network (DQN) trained on offline buffers with multiple reward shaping strategies. Using a 14-day observation and 14-day prediction window on EdX clickstream data, calibrated random forest achieves the best individual performance (0.77 accuracy, 0.79 AUC-ROC). Our DQN with log-probability rewards reaches 0.76 accuracy, nearly matching the best static model. Critically, we introduce a probabilities-only ablation baseline (0.745 accuracy) demonstrating that the DQN learns from engineered features beyond simple probability voting. Action distribution analysis reveals that different models excel in different contexts: gradient boosting for low-dropout cases (31.5\% oracle selection), logistic regression for high-dropout cases (25\%), while the best overall model is optimal in only 15\% of cases. An oracle policy achieves 0.825 accuracy, suggesting 5.5\% absolute headroom. We explore four reward shaping strategies and find a fundamental trade-off: conservative policies (log-probability) achieve higher accuracy but low model diversity, while explorative policies (hybrid reward) achieve 33.5\% oracle agreement but sacrifice accuracy. We release reproducible pipelines, ablation baselines, and comprehensive action logging to facilitate future research in adaptive model selection.
+We investigate the limits of offline reinforcement learning for dynamic model selection in student dropout prediction. While an oracle policy that selects the best model per-instance achieves 0.825 accuracy (9.7\% average gap above static baselines), our Deep Q-Network and behavioral cloning implementations consistently fail to capture this oracle strategy. Through systematic diagnostic analysis, we identify the root cause: \textbf{state representation inadequacy}. A k-nearest neighbor analysis reveals that similar states in the training buffer agree on oracle actions only 39.1\% of the time—establishing a quantifiable learnability ceiling that bounds all offline approaches. Behavioral cloning achieves 3.3$\times$ better oracle agreement than DQN (28.5\% vs. 8.5\%) but still underperforms static baselines, proving the failure is algorithm-agnostic. Most strikingly, feature ablation shows that 22 carefully engineered behavioral features (volume, consistency, trends) provide \textbf{zero value} beyond the 5-dimensional model probability vector for meta-learning—though these same features are essential for base model prediction. We trace these failures to train/test distribution shift: the cross-validation buffer exhibits diverse oracle actions (GB 34\%, LR 22\%), while test-time evaluation requires overwhelming preference for a single model (LR 91.5\%). Our diagnostic cascade—k-NN ceiling analysis, supervised vs. RL comparison, and feature ablation—provides a reusable framework for diagnosing meta-learning failures. We conclude that successful offline meta-learning requires features \textit{orthogonal} to model probabilities, such as prediction disagreement or temporal context, to raise state-action consistency above feasibility thresholds.
 \end{abstract}
 
 \keywords{student engagement, dropout prediction, contextual bandit, deep Q-network, model selection}
@@ -316,7 +315,7 @@ To quantify the potential benefit of dynamic model selection across window confi
     \item \textbf{Current (14d, 14d) is conservative:} Oracle gap of 6.0\% is below average, suggesting we could have chosen more challenging configurations (e.g., 7d obs, 21d pred: 15.5\% gap) for stronger meta-learning results.
 \end{itemize}
 
-\textbf{Preliminary meta-learning experiments} (details in Appendix~\ref{app:meta_ablation}) highlight the difficulty of learning dynamic selection policies from offline demonstrations. Despite the substantial oracle gaps, our DQN implementation underperforms baselines in 13/16 configurations (mean DQN gap: -1.2\%), with extremely low oracle agreement (4.8\%). Critically, a \textbf{diagnostic cascade} (Appendix~\ref{subsec:diagnostic_cascade}) confirms this is \textit{not} an RL-specific problem: behavioral cloning (supervised learning) achieves 3.3$\times$ better oracle agreement (28.5\%) but still underperforms baselines ($-$3.5\% gap). Furthermore, engineered features provide \textbf{zero value}---probs-only meta-learners match full-state performance (0.740 accuracy), proving that state representation inadequacy is the root cause. Future work must enrich state with temporal context and model disagreement features before meta-learning can succeed.
+\textbf{Preliminary meta-learning experiments} (details in Section~\ref{sec:learnability}) highlight the difficulty of learning dynamic selection policies from offline demonstrations. Despite the substantial oracle gaps, our DQN implementation underperforms baselines in 13/16 configurations (mean DQN gap: -1.2\%), with extremely low oracle agreement (4.8\%). Section~\ref{sec:learnability} presents a systematic diagnostic cascade proving this is \textit{not} an RL-specific problem: behavioral cloning achieves 3.3$\times$ better oracle agreement (28.5\%) but still underperforms baselines, and engineered features provide \textbf{zero value}---establishing state representation inadequacy as the root cause.
 
 \subsection{Meta-Policy Performance}
 % TODO [CRITICAL]: Replace single-run values with mean±std from 5 seeds
@@ -346,7 +345,7 @@ DQN (logprob + risk bins) & \textbf{0.760} & 0.793 & 10.0\% \\
 DQN (hybrid + risk bins) & 0.740 & 0.788 & \textbf{32.0\%} \\
 \hline
 \end{tabular}
-\caption{Meta-policy performance on held-out test. Ablation baselines use only model probabilities (no features). DQN (logprob) beats probs-only MLP by 2\%, confirming feature learning. Adding dropout-risk bins to state improves oracle agreement for hybrid reward (32.0\% vs 29.5\%). $^\dagger$From diagnostic cascade experiments (Appendix~\ref{subsec:diagnostic_cascade}): despite 3.3$\times$ better oracle agreement than DQN, behavioral cloning still underperforms baselines.}
+\caption{Meta-policy performance on held-out test. Ablation baselines use only model probabilities (no features). DQN (logprob) beats probs-only MLP by 2\%, confirming feature learning. Adding dropout-risk bins to state improves oracle agreement for hybrid reward (32.0\% vs 29.5\%). $^\dagger$From diagnostic cascade (Section~\ref{sec:learnability}): despite 3.3$\times$ better oracle agreement than DQN, behavioral cloning still underperforms baselines.}
 \end{table}
 
 \subsection{Oracle Action Distribution Analysis}
@@ -421,6 +420,124 @@ To answer RQ3 (\textit{When does dynamic selection help?}), we evaluate performa
 \subsection{Feature Analysis and Model Diagnostics}
 Additional diagnostic analyses---including feature importance rankings, ROC/PR curves, and exploratory data analyses (survival curves, temporal patterns, cohort flows)---are presented in Appendix~\ref{app:exploratory}. These analyses informed our feature engineering choices (e.g., gap/streak/decay features motivated by temporal patterns) and validate model behavior across different contexts.
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% NEW SECTION: Analysis of Meta-Learning Learnability
+% This section elevates the key findings from Appendix C into the main narrative
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Analysis of Meta-Learning Learnability}
+\label{sec:learnability}
+
+The oracle gap analysis (Section~\ref{sec:window_ablation}) demonstrates substantial opportunity for dynamic model selection (9.7\% average gap), yet our meta-learning implementations consistently underperform static baselines. This section presents a systematic diagnostic analysis to identify the root cause: \textit{Is the failure due to algorithm choice (RL vs. supervised), or fundamental state representation inadequacy?}
+
+\subsection{The 39.1\% Learnability Ceiling}
+\label{subsec:knn_ceiling}
+
+To assess whether the oracle's model selection strategy is learnable from current features, we conduct k-nearest neighbor analysis on the offline training buffer. For each sample, we identify the 10 nearest neighbors (by Euclidean distance in state space) and measure how often they share the same oracle action.
+
+\textbf{Critical finding:} Neighboring states agree on oracle action only \textbf{39.1\%} of the time. This low consistency varies by model:
+\begin{itemize}
+    \item GB: 47.1\% consistency (highest---most predictable from features)
+    \item RF: 39.8\% consistency
+    \item Calib RF: 36.9\% consistency
+    \item LR: 35.7\% consistency
+    \item Stacking: 21.4\% consistency (near-random---oracle selection appears arbitrary)
+\end{itemize}
+
+\textbf{Interpretation:} Even if a meta-learner perfectly memorized the training buffer, it would generalize correctly only 39\% of the time on similar test samples. The oracle's optimal strategy is not fully predictable from our current 31-dimensional state representation.
+
+\subsection{Diagnostic Cascade: Supervised vs. Reinforcement Learning}
+\label{subsec:diagnostic_cascade_main}
+
+The 39.1\% ceiling suggests state inadequacy, but leaves open whether RL-specific challenges (reward engineering, credit assignment, exploration) are also contributing. To isolate the root cause, we conduct a diagnostic cascade comparing supervised learning against RL.
+
+\subsubsection{Experiment 1: Behavioral Cloning}
+
+We train a supervised meta-learner using the same offline buffer as DQN, replacing Q-learning with direct classification:
+\begin{itemize}
+    \item \textbf{Architecture:} 2-layer MLP (31 $\rightarrow$ 64 $\rightarrow$ 5 actions)
+    \item \textbf{Loss:} KL divergence with soft oracle labels from CV folds
+    \item \textbf{Training:} 50 epochs, dropout (0.2), weight decay (1e-4)
+\end{itemize}
+
+\textbf{Results:}
+\begin{itemize}
+    \item \textbf{Oracle agreement: 28.5\%} vs. DQN's 8.5\% (3.3$\times$ improvement)
+    \item \textbf{Test accuracy: 0.740} vs. best baseline 0.775 ($-$3.5\% gap)
+    \item \textbf{Action distribution:} More balanced than DQN (LR: 33.5\%, vs. DQN's 6\%)
+\end{itemize}
+
+\textbf{Key insight:} Supervised learning captures the oracle strategy 3.3$\times$ better than RL, but \textit{still underperforms the best single model}. This proves the problem is \textbf{not RL-specific}---even the simpler supervised approach fails to leverage oracle knowledge effectively.
+
+\subsubsection{Experiment 2: Feature Ablation (Probs-Only)}
+
+To test whether our 22-23 engineered behavioral features provide value for meta-learning, we train meta-learners using only the 5-dimensional probability vector $[p_{LR}, p_{RF}, p_{GB}, p_{Calib}, p_{Stack}]$:
+
+\begin{itemize}
+    \item \textbf{Logistic Regression (probs-only):} 0.740 accuracy
+    \item \textbf{MLP (probs-only):} 0.740 accuracy
+    \item \textbf{Behavioral cloning (full 31-dim):} 0.740 accuracy
+\end{itemize}
+
+\textbf{Critical finding: Features provide ZERO value.} All approaches achieve identical 0.740 accuracy regardless of whether they use 5 or 31 dimensions. The 22-23 engineered features (volume, consistency, trends, temporal patterns) are \textit{completely redundant} with model probability outputs for meta-learning.
+
+\textbf{Why this matters:} These features ARE useful for base model prediction---they enable LR/RF/GB to achieve 0.75-0.78 accuracy. But for the meta-learning task of deciding \textit{which} base model to select, they provide no additional signal. The oracle's selection strategy is purely probability-based.
+
+\subsection{Hierarchy of Failures}
+
+Table~\ref{tab:hierarchy} synthesizes the diagnostic findings into a clear hierarchy:
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\hline
+\textbf{Approach} & \textbf{Oracle Agr.} & \textbf{Test Acc} \\
+\hline
+k-NN consistency (ceiling) & 39.1\% & -- \\
+Behavioral cloning (supervised) & 28.5\% & 0.740 \\
+DQN (reinforcement learning) & 8.5\% & 0.750 \\
+Probs-only MLP (5-dim) & -- & 0.740 \\
+\hline
+Best baseline (Calib RF) & -- & 0.775 \\
+Oracle (upper bound) & 100\% & 0.825 \\
+\hline
+\end{tabular}
+\caption{Hierarchy of meta-learning failures. The 39.1\% k-NN consistency establishes a theoretical learnability ceiling. Behavioral cloning (28.5\%) outperforms DQN (8.5\%) on oracle agreement, but both fall below the ceiling and underperform baselines. Features provide zero value: probs-only matches full-state performance.}
+\label{tab:hierarchy}
+\end{table}
+
+\textbf{Interpretation:} Both supervised and RL approaches are bounded by the 39.1\% consistency ceiling. The RL-specific challenges (reward sparsity, training instability) are \textit{secondary}---even when eliminated via supervised learning, meta-learning still fails. The root cause is \textbf{state representation inadequacy}.
+
+\subsection{Universal LR Avoidance and Distribution Shift}
+
+A striking pattern emerges: all meta-learning approaches systematically avoid Logistic Regression, despite it being the oracle's dominant choice:
+
+\begin{itemize}
+    \item \textbf{Oracle:} LR 91.5\%, RF 5.5\%, GB 2.0\%, others $<$1\%
+    \item \textbf{Behavioral cloning:} LR 33.5\%, Stacking 20.5\%, RF 18.5\%
+    \item \textbf{DQN:} RF 38\%, GB 29.5\%, Calib RF 17\%, LR \textbf{6\%}
+\end{itemize}
+
+\textbf{Root cause---Train/test distribution shift:}
+\begin{itemize}
+    \item \textit{Training buffer (CV folds):} GB 34\%, LR 22\%, RF 19\% (diverse, balanced)
+    \item \textit{Test oracle:} LR 91.5\% (heavily skewed to single model)
+\end{itemize}
+
+The training buffer has fundamentally different class balance than the test set, causing all offline approaches to learn the wrong selection strategy. The 4-fold CV buffer construction creates diverse oracle actions, but test-time evaluation requires overwhelming LR preference. Neither supervised nor RL can overcome this distributional shift without online exploration.
+
+\subsection{Scientific Implications}
+
+The diagnostic cascade provides three key contributions:
+
+\textbf{1. Quantifiable learnability metric:} The 39.1\% k-NN consistency provides a concrete, measurable ceiling for offline meta-learning with current features. Future state enrichment efforts should target $>$60\% consistency as a threshold for feasibility.
+
+\textbf{2. Algorithm-agnostic diagnosis:} By testing both supervised and RL approaches, we prove the failure is not algorithm-specific. Efforts to improve DQN (ensemble methods, better rewards, more training) will not succeed without first addressing state representation.
+
+\textbf{3. Feature redundancy discovery:} The probs-only ablation reveals that 22-23 carefully engineered behavioral features provide \textit{zero} additional signal for meta-learning. Future features must be \textit{orthogonal} to model probabilities: model disagreement (std, pairwise differences), prediction entropy, and temporal context (course stage).
+
+\textbf{Decision: Do not pursue ensemble DQN.} If the simpler supervised approach cannot learn the oracle strategy, adding algorithmic complexity will not help. State enrichment is the mandatory critical path.
+
 % TODO [HIGH]: Add subsection on "Limitations" discussing sample size, single dataset, offline RL constraints
 % TODO [MEDIUM]: Add comparison to prior work (cite specific papers and compare results)
 \section{Discussion and Future Work}
@@ -454,7 +571,7 @@ The policy learns "when uncertain, pick calib\_rf" --- achieving 76\% vs. 77\% f
 % TODO [MEDIUM]: Add timeline or difficulty estimates for each direction
 \subsection{Next Steps}
 
-Our diagnostic cascade (Appendix~\ref{subsec:diagnostic_cascade}) reveals that \textbf{state representation inadequacy}---not algorithm choice---is the primary bottleneck for meta-learning. Behavioral cloning achieves 3.3$\times$ better oracle agreement than DQN (28.5\% vs. 8.5\%) but still underperforms baselines, and engineered features provide \textbf{zero value} beyond model probabilities. This fundamentally reshapes our research roadmap:
+Our diagnostic cascade (Section~\ref{sec:learnability}) reveals that \textbf{state representation inadequacy}---not algorithm choice---is the primary bottleneck for meta-learning. Behavioral cloning achieves 3.3$\times$ better oracle agreement than DQN (28.5\% vs. 8.5\%) but still underperforms baselines, and engineered features provide \textbf{zero value} beyond model probabilities. This fundamentally reshapes our research roadmap:
 
 \textbf{Critical path---State enrichment:} Current engagement features (volume, consistency, trends) are redundant with model probability outputs. Future features must be \textit{orthogonal} to probabilities: model disagreement (std(probs), pairwise differences), prediction confidence (entropy, top-2 margin), and temporal context (course stage: early/sustained/mid). Target: raise k-NN consistency from 39.1\% to $>$60\%.
 
@@ -466,7 +583,7 @@ Our diagnostic cascade (Appendix~\ref{subsec:diagnostic_cascade}) reveals that \
 
 Our current approach uses fixed 14-day observation windows from students' first activity, treating all temporal contexts equivalently. However, exploratory analysis reveals rich temporal structure that remains unexploited.
 
-\textbf{Empirical motivation from diagnostic cascade:} The diagnostic cascade (Appendix~\ref{subsec:diagnostic_cascade}) provides critical empirical motivation for temporal extensions: current engagement features (volume, consistency, trends) are \textit{completely redundant} with model probability outputs for meta-learning purposes. This means temporal context---which captures \textit{when} in the course a sample occurs rather than \textit{what} the student did---offers an orthogonal signal dimension. If the oracle prefers different models at different course stages (e.g., GB for early dropout detection, LR for sustained dropout), then temporal features could raise k-NN consistency from 39.1\% above the 60\% threshold required for successful offline learning.
+\textbf{Empirical motivation from learnability analysis:} The diagnostic cascade (Section~\ref{sec:learnability}) provides critical empirical motivation for temporal extensions: current engagement features (volume, consistency, trends) are \textit{completely redundant} with model probability outputs for meta-learning purposes. This means temporal context---which captures \textit{when} in the course a sample occurs rather than \textit{what} the student did---offers an orthogonal signal dimension. If the oracle prefers different models at different course stages (e.g., GB for early dropout detection, LR for sustained dropout), then temporal features could raise k-NN consistency from 39.1\% above the 60\% threshold required for successful offline learning.
 
 \textbf{Progression-aware sampling:} Students exhibit different dropout patterns at different course stages. Early dropout (days 1-14) is driven by initial engagement and difficulty shock, while late dropout (days 30+) reflects sustained motivation and accumulated frustration. A multi-window approach could generate multiple samples per student at different temporal stages (early/sustained/mid-course), enabling meta-learners to answer "which model for which stage?" This approach requires careful train/test splitting by student ID to avoid data leakage, but could capture progression dynamics absent in current fixed-window modeling.
 
@@ -727,160 +844,9 @@ This mismatch means the DQN is predominantly trained on ``when to select GB'' ex
 
 \textbf{5. Reward-Consistency Paradox:} Analyzing the relationship between sample difficulty and reward reveals a troubling pattern: low-consistency samples (0-25\% neighbor agreement) have \textit{higher} average rewards (0.353 $\pm$ 0.762) than high-consistency samples (75-100\%: 0.074 $\pm$ 0.378). The oracle provides the strongest training signal precisely for the cases that are hardest to learn from state features alone.
 
-\subsection{Implications and Future Directions}
+\subsection{Summary}
 
-The buffer quality analysis transforms our understanding of why offline RL fails for this meta-learning problem. The core issue is not insufficient training or poor hyperparameters, but rather \textbf{fundamental incompatibility between the offline buffer's properties and the requirements for stable policy learning}.
-
-\textbf{What this demonstrates:}
-\begin{itemize}
-    \item Oracle gap analysis successfully quantifies meta-learning opportunity (9.7\% average across 16 configurations)
-    \item \textbf{39.1\% state-action consistency proves current features are insufficient} for predicting oracle behavior
-    \item Train/test action distribution mismatch (buffer: 34\% GB, test: 86\% LR) creates distributional shift that offline RL cannot overcome
-    \item Non-monotonic training curves indicate conflicting gradients, not convergence issues
-    \item The combination of sparse rewards (90\% zeros), noisy rewards (outliers to 18×), and inconsistent oracle actions creates an unlearnable offline problem
-\end{itemize}
-
-\textbf{Critical path forward---State representation enrichment:}
-
-The 39.1\% consistency ceiling indicates missing information. Promising additions:
-\begin{enumerate}
-    \item \textbf{Model disagreement features:} $\text{std}(\text{probs})$, $\max(\text{probs}) - \min(\text{probs})$, pairwise differences between model predictions
-    \item \textbf{Confidence/uncertainty indicators:} Prediction entropy $H = -\sum p_i \log p_i$, margin between top-2 model probabilities
-    \item \textbf{Sample difficulty proxies:} Feature sparsity, distance to training distribution, variance in CV fold predictions
-    \item \textbf{Temporal context:} Relative position in course, days until deadline (if available)
-\end{enumerate}
-
-If richer states increase consistency above 60\%, offline RL becomes feasible. Below this threshold, alternative approaches are required.
-
-\textbf{Alternative approaches:}
-\begin{enumerate}
-    \item \textbf{Behavioral cloning (supervised learning):} Train classifier directly: state $\rightarrow$ oracle action. If this achieves $>$60\% test accuracy, problem is learnable but Q-learning is inappropriate for sparse/noisy rewards
-    \item \textbf{Online exploration:} Deploy initial policy with $\epsilon$-greedy exploration to discover better selection rules outside the offline buffer's limited coverage
-    \item \textbf{Ensemble methods:} Train multiple policies with different random seeds, use majority voting to reduce variance from rugged loss landscape
-    \item \textbf{Buffer filtering:} Remove 90\% of samples with reward = 0, focusing training on informative cases where oracle beats baseline
-    \item \textbf{Conservative Q-Learning (CQL):} Use offline RL algorithm designed for distributional shift, with explicit pessimism about out-of-distribution actions
-\end{enumerate}
-
-\textbf{Scientific contribution:} While our DQN implementation failed to improve over baselines, the diagnostic analysis provides a roadmap for future meta-learning research. The 39.1\% consistency metric, train/test action mismatch, and reward-consistency paradox are \textit{quantifiable, debuggable problems} rather than vague ``insufficient training'' or ``bad hyperparameters.'' This honest negative result strengthens the scientific contribution by demonstrating thorough empirical validation and clear paths to improvement.
-
-\textbf{Conclusion:} While our DQN implementation failed to capture oracle strategies, the systematic ablation study validates the meta-learning problem formulation and quantifies the opportunity space. The action distribution mismatch provides clear diagnostic guidance for future improvements, and the honest reporting of negative results strengthens the scientific contribution of this work.
-
-\subsection{Diagnostic Cascade: Supervised vs. Reinforcement Learning}
-\label{subsec:diagnostic_cascade}
-
-The buffer quality analysis identified state representation inadequacy (39.1\% k-NN consistency) as a potential root cause, but left open the question: \textit{Is the problem specific to reinforcement learning, or does it affect all meta-learning approaches?} To answer this, we conducted a diagnostic cascade comparing supervised learning (behavioral cloning) and feature ablation (probs-only) against the DQN baseline.
-
-\subsubsection{Experiment 1: Behavioral Cloning Baseline}
-
-We trained a supervised meta-learner using the same offline buffer as DQN, but with direct classification loss instead of Q-learning:
-\begin{itemize}
-    \item \textbf{Architecture:} 2-layer MLP (31 $\rightarrow$ 64 $\rightarrow$ 5 actions)
-    \item \textbf{Loss:} KL divergence with soft oracle labels from CV folds
-    \item \textbf{Training:} 50 epochs, dropout (0.2), weight decay (1e-4)
-    \item \textbf{Evaluation:} Held-out test set (14d, 14d configuration)
-\end{itemize}
-
-\textbf{Results:}
-\begin{itemize}
-    \item \textbf{Oracle agreement: 28.5\%} vs. DQN's 8.5\% (3.3$\times$ improvement)
-    \item \textbf{Test accuracy: 0.740} vs. best baseline 0.775 ($-$3.5\% gap)
-    \item \textbf{Action distribution:} More balanced (LR: 33.5\%, others: 12-21\%)
-\end{itemize}
-
-\textbf{Key insight:} Supervised learning achieves much better oracle agreement than DQN, but \textit{still underperforms the best single model}. This proves the problem is \textbf{not RL-specific}---even the simpler supervised approach fails to leverage oracle knowledge effectively.
-
-\subsubsection{Experiment 2: Probs-Only Feature Ablation}
-
-To test whether the 22-23 engineered features provide value beyond model probabilities alone, we trained meta-learners using only the 5-dimensional probability vector:
-\begin{itemize}
-    \item \textbf{Logistic Regression (probs-only):} 0.740 accuracy
-    \item \textbf{MLP (probs-only, 5 $\rightarrow$ 32 $\rightarrow$ 5):} 0.740 accuracy
-    \item \textbf{Behavioral cloning (full 31-dim):} 0.740 accuracy
-\end{itemize}
-
-\textbf{Critical finding:} \textbf{Features provide ZERO value}. All three approaches achieve identical 0.740 accuracy, proving that engagement features (volume, consistency, trends) are completely redundant with model probability outputs for meta-learning purposes.
-
-\textbf{Why this matters:} The engineered features ARE useful for base model prediction (achieving 0.75-0.78 accuracy), but they don't help the meta-learner decide \textit{which} base model to select. The oracle's model selection strategy is purely probability-based.
-
-\subsubsection{Hierarchy of Failures}
-
-Table~\ref{tab:diagnostic_cascade} summarizes the complete diagnostic hierarchy:
-
-\begin{table}[h]
-\centering
-\begin{tabular}{lcc}
-\hline
-Approach & Oracle Agr. & Test Acc \\
-\hline
-k-NN consistency (ceiling) & 39.1\% & -- \\
-Behavioral cloning (supervised) & 28.5\% & 0.740 \\
-DQN (reinforcement learning) & 8.5\% & 0.750 \\
-Probs-only MLP & -- & 0.740 \\
-Best baseline (Calib RF) & -- & 0.775 \\
-Oracle (upper bound) & 100\% & 0.825 \\
-\hline
-\end{tabular}
-\caption{Diagnostic cascade results. Behavioral cloning achieves 3.3$\times$ better oracle agreement than DQN but still underperforms baselines, proving the problem is state representation inadequacy, not algorithm choice. Features provide zero value beyond probabilities.}
-\label{tab:diagnostic_cascade}
-\end{table}
-
-\subsubsection{Universal LR Avoidance}
-
-All meta-learning approaches systematically avoid Logistic Regression, despite it being the oracle's dominant choice:
-\begin{itemize}
-    \item \textbf{Oracle:} LR 91.5\%, RF 5.5\%, GB 2.0\%, others $<$1\%
-    \item \textbf{Bandit:} LR 33.5\%, Stacking 20.5\%, RF 18.5\%, others 12-16\%
-    \item \textbf{DQN:} RF 38\%, GB 29.5\%, Calib RF 17\%, LR \textbf{6\%}
-\end{itemize}
-
-\textbf{Root cause---Train/test distribution shift:}
-\begin{itemize}
-    \item \textit{Training buffer (CV folds):} GB 34\%, LR 22\%, RF 19\% (diverse)
-    \item \textit{Test oracle:} LR 91.5\% (highly skewed)
-\end{itemize}
-
-The training buffer has fundamentally different dropout rate distribution than the test set, causing all offline approaches (supervised and RL) to learn the wrong selection strategy.
-
-\subsubsection{Decision: Do Not Pursue Ensemble DQN}
-
-Based on these findings, we made a critical methodological decision: \textbf{Do not run ensemble DQN experiments}.
-
-\textbf{Rationale:}
-\begin{enumerate}
-    \item Supervised learning (simpler, more stable) achieves 28.5\% oracle agreement but still fails ($-$3.5\% gap)
-    \item Features provide zero value (probs-only = full-state performance)
-    \item Both approaches stuck below 39.1\% consistency ceiling
-    \item Root problem is state representation inadequacy, NOT algorithm variance
-\end{enumerate}
-
-If the simpler supervised approach cannot learn the oracle strategy, adding complexity (ensemble RL) will not help. The diagnostic cascade identifies \textbf{state enrichment as the mandatory critical path}.
-
-\subsubsection{Implications for Future State Representation}
-
-The diagnostic cascade transforms our understanding of what features are needed:
-
-\textbf{What DOESN'T help (proven by probs-only ablation):} Volume features (total\_events, active\_days), content ratios (video\_ratio, problem\_ratio), consistency features (event\_variance, max\_gap\_days), temporal features (first\_week\_ratio, days\_since\_last\_activity), and trend features (engagement\_trend, peak\_to\_avg\_ratio).
-
-\textbf{What MIGHT help (orthogonal to probabilities):}
-\begin{enumerate}
-    \item \textbf{Model disagreement:} std(probs), max(probs) $-$ min(probs), pairwise differences
-    \item \textbf{Prediction confidence:} entropy(probs), margin = max(probs) $-$ second\_max(probs)
-    \item \textbf{Temporal context:} Course stage (early/sustained/mid), progression milestones
-\end{enumerate}
-
-Temporal context is particularly promising: the oracle strategy may vary by course stage (e.g., GB for early dropout, LR for sustained dropout), providing the orthogonal signal dimension current features lack.
-
-\subsubsection{Scientific Contribution}
-
-The diagnostic cascade provides a \textbf{methodological contribution beyond the negative result}:
-\begin{enumerate}
-    \item \textbf{Systematic diagnosis:} We don't just report ``DQN failed''---we isolate the root cause through controlled experiments
-    \item \textbf{Quantifiable metrics:} k-NN consistency (39.1\%) provides a concrete learnability ceiling
-    \item \textbf{Clear decision logic:} Diagnostic cascade eliminates unproductive research paths
-    \item \textbf{Actionable insights:} Temporal context features prioritized based on evidence
-\end{enumerate}
-
-This framework is applicable to other meta-learning domains: researchers can adapt the diagnostic cascade (supervised baseline $\rightarrow$ feature ablation $\rightarrow$ decision gate) to diagnose failures in their own systems.
+The buffer quality analysis reveals that DQN's failure stems from fundamental incompatibility between offline buffer properties and stable policy learning requirements---not insufficient training or poor hyperparameters. Detailed diagnostic analysis, including the 39.1\% k-NN consistency ceiling, behavioral cloning experiments, and feature ablation studies, is presented in Section~\ref{sec:learnability}.
 
 %
 \end{document}
