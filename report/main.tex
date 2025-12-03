@@ -580,31 +580,20 @@ The conservative DQN policy is rational given offline RL constraints:
 \end{itemize}
 The policy learns "when uncertain, pick calib\_rf" --- achieving 76\% vs. 77\% for always-calib\_rf.
 
-% TODO [HIGH]: Prioritize based on RESULTS_SUMMARY.md recommendations (state augmentation, CQL/IQL, slicing)
-% TODO [MEDIUM]: Add timeline or difficulty estimates for each direction
-\subsection{Next Steps}
+\subsection{Future Work}
 
-Our diagnostic cascade (Section~\ref{sec:learnability}) reveals that \textbf{state representation inadequacy}---not algorithm choice---is the primary bottleneck for meta-learning. Behavioral cloning achieves 3.3$\times$ better oracle agreement than DQN (28.5\% vs. 8.5\%) but still underperforms baselines, and engineered features provide \textbf{zero value} beyond model probabilities. This fundamentally reshapes our research roadmap:
+Our diagnostic cascade (Section~\ref{sec:learnability}) reveals that \textbf{state representation inadequacy}---not algorithm choice---is the primary bottleneck for meta-learning. Current engagement features are completely redundant with model probability outputs, while the 39.1\% k-NN consistency ceiling establishes that offline meta-learning cannot succeed without state enrichment. This finding motivates three research directions:
 
-\textbf{Critical path---State enrichment:} Current engagement features (volume, consistency, trends) are redundant with model probability outputs. Future features must be \textit{orthogonal} to probabilities: model disagreement (std(probs), pairwise differences), prediction confidence (entropy, top-2 margin), and temporal context (course stage: early/sustained/mid). Target: raise k-NN consistency from 39.1\% to $>$60\%.
+\textbf{1. State enrichment with orthogonal features.} Future features must capture information \textit{not} already encoded in model probabilities. Candidates include: model disagreement signals (std(probs), pairwise probability differences), prediction uncertainty (entropy, top-2 margin), and \textbf{temporal context} (course stage: early/sustained/mid). Temporal context is particularly promising: if the oracle prefers different models at different course stages (GB for early dropout, LR for sustained dropout), then course-stage features could raise k-NN consistency above the 60\% threshold required for successful offline learning.
 
-\textbf{Conservative offline RL:} Once state representation is enriched, apply CQL or IQL to reduce Q-value overestimation for out-of-distribution actions.
+\textbf{2. Temporal modeling extensions.} Our fixed 14-day windows treat all temporal contexts equivalently, leaving rich structure unexploited:
+\begin{itemize}
+    \item \textit{Progression-aware sampling:} Generate multiple samples per student at different stages (early/sustained/mid), enabling ``which model for which stage?'' analysis. Requires student-based train/test splitting to avoid leakage.
+    \item \textit{Modality-adaptive windows:} The 5$\times$ engagement gap (in-person: 45.4 active days vs. online: 14.0 days) suggests different optimal timescales. In-person students may tolerate longer observation for better discrimination; online learners need shorter windows for timely intervention.
+    \item \textit{Milestone-aware modeling:} Sawtooth engagement patterns around deadlines suggest dropout risk varies by proximity to assessments. If course metadata becomes available, milestone-relative sampling could improve both prediction and intervention timing.
+\end{itemize}
 
-\textbf{Task transfer:} Extend enriched meta-policies to course completion and grade prediction to test generalization across prediction tasks.
-
-\subsection{Temporal Modeling Extensions}
-
-Our current approach uses fixed 14-day observation windows from students' first activity, treating all temporal contexts equivalently. However, exploratory analysis reveals rich temporal structure that remains unexploited.
-
-\textbf{Empirical motivation from learnability analysis:} The diagnostic cascade (Section~\ref{sec:learnability}) provides critical empirical motivation for temporal extensions: current engagement features (volume, consistency, trends) are \textit{completely redundant} with model probability outputs for meta-learning purposes. This means temporal context---which captures \textit{when} in the course a sample occurs rather than \textit{what} the student did---offers an orthogonal signal dimension. If the oracle prefers different models at different course stages (e.g., GB for early dropout detection, LR for sustained dropout), then temporal features could raise k-NN consistency from 39.1\% above the 60\% threshold required for successful offline learning.
-
-\textbf{Progression-aware sampling:} Students exhibit different dropout patterns at different course stages. Early dropout (days 1-14) is driven by initial engagement and difficulty shock, while late dropout (days 30+) reflects sustained motivation and accumulated frustration. A multi-window approach could generate multiple samples per student at different temporal stages (early/sustained/mid-course), enabling meta-learners to answer "which model for which stage?" This approach requires careful train/test splitting by student ID to avoid data leakage, but could capture progression dynamics absent in current fixed-window modeling.
-
-\textbf{Modality-adaptive windows:} The 5$\times$ engagement difference between in-person students (45.4 active days) and online MOOC learners (14.0 active days) suggests different dropout timescales. Our window ablation study (Table~\ref{tab:window_ablation}) confirms that longer observation windows improve discrimination (0.87 AUC at 28d obs vs. 0.79 at 14d obs), but this benefit must be weighed against intervention timing. In-person students may tolerate longer observation windows given their extended engagement spans, while online learners experiencing rapid churn require shorter windows for timely intervention. Future work could stratify window-length analysis by modality to reveal optimal temporal scales for each population.
-
-\textbf{Milestone-aware modeling:} Exploratory analysis shows periodic engagement spikes around assessment deadlines ("sawtooth patterns"), suggesting dropout risk varies by proximity to course milestones. If course structure metadata (exam dates, assignment deadlines) becomes available, sampling windows relative to these decision points could improve prediction and better align with pedagogical intervention opportunities.
-
-These temporal extensions transform the current "predict early dropout from first 14 days" problem into "predict dropout throughout the learning trajectory," enabling graduated interventions and time-varying model selection policies.
+\textbf{3. Algorithm improvements (contingent on state enrichment).} Once features raise consistency above 60\%: (a) apply Conservative Q-Learning (CQL) or Implicit Q-Learning (IQL) to reduce Q-value overestimation for out-of-distribution actions; (b) extend enriched meta-policies to course completion and grade prediction to test task transfer.
 
 % TODO [CRITICAL]: Add Limitations section before Conclusions
 % TODO [HIGH]: Update all percentages with mean±std after running on 10k + seeds
