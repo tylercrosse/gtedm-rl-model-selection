@@ -143,11 +143,6 @@ We study dynamic model selection for predicting student dropout and engagement p
 
 \keywords{student engagement, dropout prediction, contextual bandit, deep Q-network, model selection}
 
-% \section{Introduction}
-% Student engagement and dropout prediction in large-scale online courses is a long-standing problem with direct implications for timely intervention. Clickstream traces offer rich, non-intrusive signals (pauses, rewinds, seeks, playback speed changes), but engagement is dynamic and model performance varies across courses, windows, and behaviors. Static models ignore this variability: the best-performing model for early, high-volume learners may differ from that for late, sporadic learners.
-
-% We explore dynamic model selection as a sequential decision-making problem. Instead of fixing a single model or static ensemble, we learn a policy that chooses among strong base predictors for each student window. We compare (1) supervised baselines and static ensembles, (2) an offline contextual bandit meta-policy, and (3) a lightweight DQN trained on an offline buffer of per-sample rewards.
-
 % TODO [HIGH]: Add research questions (RQ1, RQ2, RQ3) explicitly at end of introduction
 % TODO [MEDIUM]: Add 1-2 sentences on dataset characteristics (number of students, courses, events)
 % TODO [MEDIUM]: Consider adding motivating example or vignette of when dynamic selection helps
@@ -155,25 +150,25 @@ We study dynamic model selection for predicting student dropout and engagement p
 
 The rapid growth of Massive Open Online Courses (MOOCs) and Learning Management Systems (LMS) has democratized access to education by removing geographical and financial barriers. However, this expansion has revealed a persistent challenge: high student attrition. Unlike traditional classroom environments where physical presence and social accountability encourage persistence, online learning is characterized by high autonomy and low barriers to exit. Dropout rates in MOOCs frequently exceed 90\%, with many learners disengaging within the first few weeks \cite{dalipi:review}.
 
-High dropout rates have significant consequences for multiple stakeholders. Students lose opportunities to acquire certifications and competencies. Institutions face revenue loss and reduced perceived course quality. From a pedagogical perspective, high attrition obscures the effectiveness of instructional design—it is difficult to evaluate curriculum efficacy when most learners never complete the course \cite{salleh:randomforest}.
+High dropout rates have significant consequences for multiple stakeholders. Students lose opportunities to acquire certifications and competencies. Institutions face revenue loss and reduced perceived course quality. From a pedagogical perspective, high attrition obscures the effectiveness of instructional design---it is difficult to evaluate curriculum efficacy when most learners never complete the course \cite{salleh:randomforest}.
 
-Early attrition modeling relied on static demographic variables such as age, gender, prior education, and socioeconomic status. While these factors have descriptive power, they are limited for real-time intervention—an instructor cannot alter a student's background \cite{marquez:mining}. Furthermore, static profiles fail to capture the dynamic nature of learning. A student's dropout propensity is not fixed at enrollment; it fluctuates based on interaction with course material, motivation, and external pressures.
+Early attrition modeling relied on static demographic variables such as age, gender, prior education, and socioeconomic status. While these factors have descriptive power, they are limited for real-time intervention---an instructor cannot alter a student's background \cite{marquez:mining}. Furthermore, static profiles fail to capture the dynamic nature of learning. A student's dropout propensity is not fixed at enrollment; it fluctuates based on interaction with course material, motivation, and external pressures.
 
-Recognizing these limitations, Educational Data Mining (EDM) has shifted toward behavioral analytics. Modern LMS platforms capture detailed logs of student activity—clickstreams—including video pauses, rewinds, playback speed adjustments, assessment attempts, and forum interactions. These behavioral signals are more predictive of academic success than static demographic variables \cite{berens:early, salleh:randomforest}.
+Recognizing these limitations, Educational Data Mining (EDM) has shifted toward behavioral analytics. Modern LMS platforms capture detailed logs of student activity clickstreams including video pauses, rewinds, playback speed adjustments, assessment attempts, and forum interactions. These behavioral signals are more predictive of academic success than static demographic variables \cite{berens:early, salleh:randomforest}.
 
-Despite the richness of clickstream data, most dropout prediction approaches remain static. The standard workflow aggregates behavioral features over a fixed observation window and trains a single supervised model (Logistic Regression, Random Forest, or Gradient Boosting) to predict outcomes for all students. This assumes a single decision boundary can generalize across all students and course phases. However, MOOC populations are highly heterogeneous—behavioral patterns signaling "engagement" for a novice may differ substantially from those of an expert. Additionally, the learning environment exhibits concept drift as statistical properties change over time \cite{concept:drift}.
+Despite the richness of clickstream data, most dropout prediction approaches remain static. The standard workflow aggregates behavioral features over a fixed observation window and trains a single supervised model (Logistic Regression, Random Forest, or Gradient Boosting) to predict outcomes for all students. This assumes a single decision boundary can generalize across all students and course phases. However, MOOC populations are highly heterogeneous, with behavioral patterns signaling "engagement" for a novice may differ substantially from those of an expert. Additionally, the learning environment exhibits concept drift as statistical properties change over time \cite{concept:drift}.
 
 To address heterogeneity and concept drift, we explore a shift from static model fitting to \textbf{adaptive model selection}. Rather than seeking a single best algorithm on average, we frame prediction as a sequential decision-making task: identifying the optimal model for each student at each time point.
 
 \section{Related Work}
 
 \subsection{Behavioral Analytics for Engagement Modeling}
-Clickstream data provides detailed logs of user interactions with the learning platform, offering insight into self-regulated learning behaviors. Common features include activity volume (video views, sessions, assessments attempted, forum posts) and temporal patterns (gaps between sessions, login regularity, session duration). Activity volume serves as a proxy for time-on-task, which correlates with learning achievement. However, the relationship is non-linear—high volume can indicate deep engagement or superficial "binge-watching" that precedes burnout \cite{concept:drift}.
+Clickstream data provides detailed logs of user interactions with the learning platform, offering insight into self-regulated learning behaviors. Common features include activity volume (video views, sessions, assessments attempted, forum posts) and temporal patterns (gaps between sessions, login regularity, session duration). Activity volume serves as a proxy for time-on-task, which correlates with learning achievement. However, the relationship is non-linear---high volume can indicate deep engagement or superficial "binge-watching" that precedes burnout \cite{concept:drift}.
 
-Temporal features are particularly predictive \cite{yu:temporal}. Successful students often exhibit "sawtooth" activity patterns with engagement spikes aligned to assignment deadlines. Gaps in activity are strong predictors of attrition—longer gaps correspond to exponentially decreasing return probability \cite{nagrecha:temporal}.
+Temporal features are particularly predictive \cite{yu:temporal}. Successful students often exhibit "sawtooth" activity patterns with engagement spikes aligned to assignment deadlines. Gaps in activity are strong predictors of attrition---longer gaps correspond to exponentially decreasing return probability \cite{nagrecha:temporal}.
 
 \subsection{Ensemble Learning and Static Aggregation}
-Ensemble methods combine multiple base models to improve prediction accuracy \cite{krawczyk:ensemble}. Voting ensembles use majority rule (hard voting) or average probabilities (soft voting). Stacking \cite{wolpert:stacking} trains a meta-learner to combine base model predictions. In educational contexts, ensemble methods have shown promise for dropout prediction \cite{gardner:ensemble}. However, these approaches are typically static—weights assigned to base models are fixed after training and applied uniformly to all students. They cannot dynamically select the best model for individual student profiles.
+Ensemble methods combine multiple base models to improve prediction accuracy \cite{krawczyk:ensemble}. Voting ensembles use majority rule (hard voting) or average probabilities (soft voting). Stacking \cite{wolpert:stacking} trains a meta-learner to combine base model predictions. In educational contexts, ensemble methods have shown promise for dropout prediction \cite{gardner:ensemble}. However, these approaches are typically static---weights assigned to base models are fixed after training and applied uniformly to all students. They cannot dynamically select the best model for individual student profiles.
 
 \subsection{Dynamic Classifier Selection and Meta-Learning}
 Dynamic Classifier Selection (DCS) \cite{cruz:des} posits that different models have different "regions of competence" within the feature space. Rather than averaging predictions, DCS selects the best model per instance based on context.
@@ -183,9 +178,9 @@ Meta-learning addresses the Algorithm Selection Problem \cite{rice:selection}: f
 \subsection{Sequential Decision Making and Reinforcement Learning}
 Reinforcement Learning (RL) frames model selection as a control problem: an agent observes a context (student state), selects an action (model), and receives a reward (prediction accuracy). Contextual bandits \cite{lan:bandits} simplify RL by making independent decisions per context without long-term state transitions, enabling sample-efficient learning of context-to-model mappings.
 
-Educational research typically uses historical data without real-time interaction. This makes model selection an \textbf{Offline RL} problem \cite{levine:offline}—the agent must learn from a fixed buffer of past experiences. Deep Q-Networks (DQN) \cite{mnih:dqn} combine Q-learning with neural networks to approximate the value function. Offline RL methods like Conservative Q-Learning \cite{kumar:cql} address distributional shift by regularizing learned policies to stay close to the behavioral policy. Here, DQN outputs a Q-value $Q(s,a)$ for each model $a$ given student state $s$, representing the expected accuracy of selecting that model. The state includes both engineered features and base model probabilities, allowing the DQN to learn when each model excels. Recent work has demonstrated the effectiveness of early prediction systems for student dropout in higher education \cite{berens:early}, motivating the application of RL-based adaptive selection.
+Educational research typically uses historical data without real-time interaction. This makes model selection an \textbf{Offline RL} problem \cite{levine:offline}---the agent must learn from a fixed buffer of past experiences. Deep Q-Networks (DQN) \cite{mnih:dqn} combine Q-learning with neural networks to approximate the value function. Offline RL methods like Conservative Q-Learning \cite{kumar:cql} address distributional shift by regularizing learned policies to stay close to the behavioral policy. Here, DQN outputs a Q-value $Q(s,a)$ for each model $a$ given student state $s$, representing the expected accuracy of selecting that model. The state includes both engineered features and base model probabilities, allowing the DQN to learn when each model excels. Recent work has demonstrated the effectiveness of early prediction systems for student dropout in higher education \cite{berens:early}, motivating the application of RL-based adaptive selection.
 
-\textbf{Probabilities-Only vs. Feature-Based Meta-Learning:} A critical question is whether meta-learners exploit behavioral features or merely aggregate base model probabilities (stacking). Comparing meta-learners trained on full features (clickstreams + probabilities) versus probabilities-only reveals whether clickstream features contain second-order signal—not just predicting dropout, but predicting when specific models fail.
+\textbf{Probabilities-Only vs. Feature-Based Meta-Learning:} A critical question is whether meta-learners exploit behavioral features or merely aggregate base model probabilities (stacking). Comparing meta-learners trained on full features (clickstreams + probabilities) versus probabilities-only reveals whether clickstream features contain second-order signal---not just predicting dropout, but predicting when specific models fail.
 
 % TODO [Medium]: This paragraph is a bit dense and hard to understand
 \textbf{Reward Engineering in Offline RL:} The reward function guides agent behavior in offline RL. Log-probability rewards ($R = \log(P_{selected}) - \log(P_{baseline})$) provide dense continuous signals, rewarding models closer to the truth even when incorrect. Binary rewards ($R = \mathbb{I}(Correct)$) match the true objective (accuracy) but are sparse, creating cold-start problems. Hybrid rewards combine correctness with confidence margins to encourage selecting confident, correct models.
@@ -194,11 +189,11 @@ Educational research typically uses historical data without real-time interactio
 % TODO [MEDIUM]: Consider renaming to "Methodology" for consistency with EDM style
 \section{Methods}
 \subsection{Data and Features}
-\textbf{Dataset.} We use EdX clickstream event data comprising 10,000 user-course pairs spanning 8,514 unique students across 43 courses. The dataset exhibits a 35.9\% dropout rate, where dropout is defined as complete inactivity during the prediction window. Each sample is constructed from a 14-day observation window followed by a 14-day prediction window—a configuration validated through ablation study (see Table~\ref{tab:window_ablation}).
+\textbf{Dataset.} We use EdX clickstream event data comprising 10,000 user-course pairs spanning 8,514 unique students across 43 courses. The dataset exhibits a 35.9\% dropout rate, where dropout is defined as complete inactivity during the prediction window. Each sample is constructed from a 14-day observation window followed by a 14-day prediction window---a configuration validated through ablation study (see Table~\ref{tab:window_ablation}).
 
-\textbf{Sampling and Inclusion Criteria.} The full EdX dataset contains 149,897 students enrolled in 52 courses (223,505 user-course pairs, 84.5 million events). We apply inclusion criteria to focus on learners with sufficient engagement for meaningful temporal modeling: (1) $\geq$10 total events, (2) $\geq$3 active days, and (3) activity span $\geq$28 days (to accommodate both observation and prediction windows). These criteria yield 34,303 qualifying user-course pairs from 21,990 students (56.7 million events, 1,654 events/pair average vs. 378 events/pair in full dataset). From this qualifying population, we randomly sample 10,000 pairs (29.2\% sampling rate), ensuring broad coverage across courses. This sampling strategy introduces selection bias toward engaged learners, excluding casual browsers who never return after initial enrollment. While this limits generalizability to all MOOC enrollments, it targets the pedagogically relevant population for early intervention systems—students who demonstrate initial commitment but face potential dropout during active participation.
+\textbf{Sampling and Inclusion Criteria.} The full EdX dataset contains 149,897 students enrolled in 52 courses (223,505 user-course pairs, 84.5 million events). We apply inclusion criteria to focus on learners with sufficient engagement for meaningful temporal modeling: (1) $\geq$10 total events, (2) $\geq$3 active days, and (3) activity span $\geq$28 days (to accommodate both observation and prediction windows). These criteria yield 34,303 qualifying user-course pairs from 21,990 students (56.7 million events, 1,654 events/pair average vs. 378 events/pair in full dataset). From this qualifying population, we randomly sample 10,000 pairs (29.2\% sampling rate), ensuring broad coverage across courses. This sampling strategy introduces selection bias toward engaged learners, excluding casual browsers who never return after initial enrollment. While this limits generalizability to all MOOC enrollments, it targets the pedagogically relevant population for early intervention systems---students who demonstrate initial commitment but face potential dropout during active participation.
 
-\textbf{Cross-Modality Dataset.} A unique aspect of our dataset is that all courses represent the same introductory computer science course (CS1301) taught in two distinct modalities: (1) \textit{online MOOCs} with open enrollment on edX (38 course instances, 30,996 qualifying pairs from 18,835 students), and (2) \textit{in-person sections} for Georgia Tech enrolled students (9 instances, 3,307 qualifying pairs from 3,186 students). These populations exhibit markedly different engagement patterns: in-person students average 5,942 events/pair and 45.4 active days, compared to 1,197 events/pair and 14.0 active days for online learners—a 5$\times$ difference in interaction intensity. This heterogeneity reflects fundamentally different learner contexts (degree-seeking vs. casual exploration) and motivates adaptive model selection, as a single fixed model may optimize for one subpopulation at the expense of the other. We include a binary modality indicator as a feature to enable models to exploit this structure.
+\textbf{Cross-Modality Dataset.} A unique aspect of our dataset is that all courses represent the same introductory computer science course (CS1301) taught in two distinct modalities: (1) \textit{online MOOCs} with open enrollment on edX (38 course instances, 30,996 qualifying pairs from 18,835 students), and (2) \textit{in-person sections} for Georgia Tech enrolled students (9 instances, 3,307 qualifying pairs from 3,186 students). These populations exhibit markedly different engagement patterns: in-person students average 5,942 events/pair and 45.4 active days, compared to 1,197 events/pair and 14.0 active days for online learners---a 5$\times$ difference in interaction intensity. This heterogeneity reflects fundamentally different learner contexts (degree-seeking vs. casual exploration) and motivates adaptive model selection, as a single fixed model may optimize for one subpopulation at the expense of the other. We include a binary modality indicator as a feature to enable models to exploit this structure.
 
 \textbf{Data Splits.} We employ stratified 80/20 train-test splits (8,000 training, 2,000 test samples) to preserve class balance. For meta-learner buffer construction, we use 4-fold cross-validation on the training set to generate out-of-fold predictions, ensuring no data leakage. All splits use a fixed random seed (42) for reproducibility.
 
@@ -283,7 +278,7 @@ Stacking (LR+RF+GB) & 0.73--0.75 & $\sim$0.79 \\
 
 \subsection{Window Configuration Ablation}
 \label{sec:window_ablation}
-To validate the 14-day window choice, we conduct an ablation study across 16 configurations (observation $\times$ prediction windows of 7, 14, 21, 28 days). Table~\ref{tab:window_ablation} summarizes key configurations. Critically, dropout rates vary from 19.5\% (7d obs, 28d pred) to 47.0\% (28d obs, 7d pred), making accuracy comparisons misleading. By AUC (class-balance invariant), \textbf{all models achieve best discrimination with longer observation windows}: the (28d, 7d) configuration yields 0.87 average AUC vs. 0.79 for (14d, 14d). However, the (28d, 7d) configuration requires waiting 4 weeks before prediction—too late for proactive intervention. The (14d, 14d) configuration balances early intervention (2 weeks) with reasonable discrimination (0.79 AUC), representing a principled design choice for practical deployment rather than a tuned optimum.
+To validate the 14-day window choice, we conduct an ablation study across 16 configurations (observation $\times$ prediction windows of 7, 14, 21, 28 days). Table~\ref{tab:window_ablation} summarizes key configurations. Critically, dropout rates vary from 19.5\% (7d obs, 28d pred) to 47.0\% (28d obs, 7d pred), making accuracy comparisons misleading. By AUC (class-balance invariant), \textbf{all models achieve best discrimination with longer observation windows}: the (28d, 7d) configuration yields 0.87 average AUC vs. 0.79 for (14d, 14d). However, the (28d, 7d) configuration requires waiting 4 weeks before prediction---too late for proactive intervention. The (14d, 14d) configuration balances early intervention (2 weeks) with reasonable discrimination (0.79 AUC), representing a principled design choice for practical deployment rather than a tuned optimum.
 
 \begin{table}[h]
 \centering
@@ -403,7 +398,7 @@ Key observations:
     \end{itemize}
 \end{itemize}
 
-\textbf{Interpretation:} DQN (logprob) learned "always pick best-average model" — a rational offline RL strategy achieving 76.0\% accuracy (vs Calib RF's 77.0\%). DQN (hybrid) explores more but struggles to match logprob's accuracy (74.0\%), suggesting the challenge of learning context-dependent selection from offline data without online exploration.
+\textbf{Interpretation:} DQN (logprob) learned "always pick best-average model" --- a rational offline RL strategy achieving 76.0\% accuracy (vs Calib RF's 77.0\%). DQN (hybrid) explores more but struggles to match logprob's accuracy (74.0\%), suggesting the challenge of learning context-dependent selection from offline data without online exploration.
 
 \subsection{Sliced Performance by Dropout Risk}
 To answer RQ3 (\textit{When does dynamic selection help?}), we evaluate performance stratified by dropout probability bins. We compute the mean predicted dropout probability across all models for each sample and partition into three bins: low risk ($<$0.33), mid risk (0.33--0.67), and high risk ($>$0.67). Figure~\ref{fig:sliced_performance} visualizes model accuracy across these risk levels.
@@ -415,16 +410,16 @@ To answer RQ3 (\textit{When does dynamic selection help?}), we evaluate performa
 \label{fig:sliced_performance}
 \end{figure}
 
-\textbf{Low Risk Bin (12\% dropout rate, n=108):} All models achieve $\sim$88\% accuracy (dark green in heatmap) with minimal variance—models are essentially interchangeable in this easy regime. Oracle selects GB most often (see Figure~\ref{fig:oracle_by_risk}), as it excels at confident "no dropout" predictions. Oracle achieves 88.9\%, only marginally better than individual models.
+\textbf{Low Risk Bin (12\% dropout rate, n=108):} All models achieve $\sim$88\% accuracy (dark green in heatmap) with minimal variance---models are essentially interchangeable in this easy regime. Oracle selects GB most often (see Figure~\ref{fig:oracle_by_risk}), as it excels at confident "no dropout" predictions. Oracle achieves 88.9\%, only marginally better than individual models.
 
 \textbf{Mid Risk Bin (50\% dropout rate, n=62):} The most challenging scenario (orange/red in heatmap) with maximum model disagreement. All models achieve 49-54\% accuracy, barely above random chance for this balanced class distribution. LR performs slightly better (54.1\%) and is selected 40.3\% by oracle (best for balanced/uncertain cases). This bin has the highest potential for dynamic selection gains, though absolute performance remains low due to inherent difficulty.
 
 \textbf{High Risk Bin (77\% dropout rate, n=30):} All models achieve exactly 74.2\% accuracy (yellow-green in heatmap), simply predicting the majority class. RF is selected 43.3\% by oracle, but this provides no accuracy benefit. Oracle also achieves 74.2\%, confirming no model provides value in this extreme region where the base rate dominates.
 
-\textbf{Key insight:} Dynamic model selection helps most in \textbf{low-risk and mid-risk bins} where models exhibit specialization (GB for low-risk, LR for mid-risk). The heatmap reveals that \textbf{mid-risk is the hardest regime} (orange/red), where models disagree most and oracle selection could theoretically help—but absolute performance remains poor for all models. In the high-risk bin, all models converge to majority-class prediction (all cells same value), making dynamic selection unnecessary.
+\textbf{Key insight:} Dynamic model selection helps most in \textbf{low-risk and mid-risk bins} where models exhibit specialization (GB for low-risk, LR for mid-risk). The heatmap reveals that \textbf{mid-risk is the hardest regime} (orange/red), where models disagree most and oracle selection could theoretically help---but absolute performance remains poor for all models. In the high-risk bin, all models converge to majority-class prediction (all cells same value), making dynamic selection unnecessary.
 
 \subsection{Feature Analysis and Model Diagnostics}
-Additional diagnostic analyses—including feature importance rankings, ROC/PR curves, and exploratory data analyses (survival curves, temporal patterns, cohort flows)—are presented in Appendix~\ref{app:exploratory}. These analyses informed our feature engineering choices (e.g., gap/streak/decay features motivated by temporal patterns) and validate model behavior across different contexts.
+Additional diagnostic analyses---including feature importance rankings, ROC/PR curves, and exploratory data analyses (survival curves, temporal patterns, cohort flows)---are presented in Appendix~\ref{app:exploratory}. These analyses informed our feature engineering choices (e.g., gap/streak/decay features motivated by temporal patterns) and validate model behavior across different contexts.
 
 % TODO [HIGH]: Add subsection on "Limitations" discussing sample size, single dataset, offline RL constraints
 % TODO [MEDIUM]: Add comparison to prior work (cite specific papers and compare results)
@@ -453,7 +448,7 @@ The conservative DQN policy is rational given offline RL constraints:
     \item Fixed buffer prevents exploration
     \item Risk-averse Q-learning favors safe choices
 \end{itemize}
-The policy learns "when uncertain, pick calib\_rf" — achieving 76\% vs. 77\% for always-calib\_rf.
+The policy learns "when uncertain, pick calib\_rf" --- achieving 76\% vs. 77\% for always-calib\_rf.
 
 % TODO [HIGH]: Prioritize based on RESULTS_SUMMARY.md recommendations (state augmentation, CQL/IQL, slicing)
 % TODO [MEDIUM]: Add timeline or difficulty estimates for each direction
@@ -508,7 +503,8 @@ While our DQN does not yet surpass the best individual model (0.760 vs. 0.770), 
 % The following two commands are all you need in the
 % initial runs of your .tex file to
 % produce the bibliography for the citations in your paper.
-\bibliographystyle{abbrv}
+% \bibliographystyle{abbrv}
+\bibliographystyle{unsrt}
 \bibliography{sigproc}  % sigproc.bib is the name of the Bibliography in this case
 % You must have a proper ".bib" file
 %  and remember to run:
@@ -537,7 +533,7 @@ To validate the 14-day observation and prediction window configuration, we condu
 
 \textbf{2. All Models Agree on Best AUC:} When evaluated by AUC (which is invariant to class imbalance), all four model families (Logistic Regression, Random Forest, Gradient Boosting, Calibrated RF) achieve peak discrimination with the (28d obs, 7d pred) configuration (average AUC: 0.87). This makes intuitive sense: more behavioral data (28 days) enables better predictions.
 
-\textbf{3. Intervention Timing Trade-off:} The (28d, 7d) "optimal" configuration requires waiting 4 weeks before making predictions—too late for many early-intervention scenarios. Students who dropout in weeks 1-3 cannot be helped. The (14d, 14d) configuration balances: (a) early prediction (after just 2 weeks), (b) reasonable AUC (0.79, leaving room for model improvements), and (c) moderate class balance (34\% dropout).
+\textbf{3. Intervention Timing Trade-off:} The (28d, 7d) "optimal" configuration requires waiting 4 weeks before making predictions---too late for many early-intervention scenarios. Students who dropout in weeks 1-3 cannot be helped. The (14d, 14d) configuration balances: (a) early prediction (after just 2 weeks), (b) reasonable AUC (0.79, leaving room for model improvements), and (c) moderate class balance (34\% dropout).
 
 \textbf{4. Model Ranking is Stable:} Despite accuracy fluctuations across windows, model \textit{ranking} remains consistent. Calibrated RF, Gradient Boosting, and ensemble methods consistently outperform logistic regression across all 16 configurations, validating that our baseline comparisons are not artifacts of window choice.
 
@@ -559,7 +555,7 @@ Figure~\ref{fig:feature_importance} shows feature importance rankings from Rando
 \label{fig:feature_importance}
 \end{figure}
 
-Figures~\ref{fig:roc_curve} and~\ref{fig:pr_curve} present ROC and Precision-Recall curves for baseline models. The ROC curve shows all models achieve $\sim$0.79 AUC, with minimal separation—suggesting they learn similar decision boundaries. The PR curve (Figure~\ref{fig:pr_curve}) reveals greater separation, with Gradient Boosting and Calibrated RF achieving $\sim$0.67 PR-AUC compared to Logistic Regression's $\sim$0.61, indicating better precision-recall trade-offs for the minority (dropout) class.
+Figures~\ref{fig:roc_curve} and~\ref{fig:pr_curve} present ROC and Precision-Recall curves for baseline models. The ROC curve shows all models achieve $\sim$0.79 AUC, with minimal separation---suggesting they learn similar decision boundaries. The PR curve (Figure~\ref{fig:pr_curve}) reveals greater separation, with Gradient Boosting and Calibrated RF achieving $\sim$0.67 PR-AUC compared to Logistic Regression's $\sim$0.61, indicating better precision-recall trade-offs for the minority (dropout) class.
 
 \begin{figure}[h]
 \centering
@@ -608,14 +604,14 @@ Figure~\ref{fig:cumulative_dropout} shows cumulative dropout trajectories by mod
 
 Course instance timelines (Figure~\ref{fig:course_timelines}) reveal temporal heterogeneity: some course instances have concentrated activity (high intensity over short periods), while others show sustained engagement over extended timelines. This variability underscores the importance of temporal features (e.g., days since last activity, engagement trend) that adapt to different pacing patterns.
 
-\begin{figure}[h]
+\begin{figure*}[h]
 \centering
-\includegraphics[width=0.48\textwidth]{../research/notebooks/exploration/plots/course_instance_timelines.png}
+\includegraphics[width=\textwidth]{../research/notebooks/exploration/plots/activity_heatmap_2col.pdf}
 \caption{Course instance timelines showing activity intensity over calendar time. Each row represents a course instance; color intensity indicates daily event volume. Some instances show brief, intense activity (compressed semesters), while others exhibit sustained engagement (extended timelines).}
 \label{fig:course_timelines}
-\end{figure}
+\end{figure*}
 
-Weekly engagement patterns (Figure~\ref{fig:day_of_week}) show pronounced weekday/weekend differences: peak activity occurs on Tuesdays and Wednesdays, with substantial drops on weekends. This motivated the inclusion of temporal distribution features (first week ratio, last week ratio) to capture pacing differences—students who concentrate activity on specific days may have different dropout risk profiles than those with uniform daily engagement.
+Weekly engagement patterns (Figure~\ref{fig:day_of_week}) show pronounced weekday/weekend differences: peak activity occurs on Tuesdays and Wednesdays, with substantial drops on weekends. This motivated the inclusion of temporal distribution features (first week ratio, last week ratio) to capture pacing differences---students who concentrate activity on specific days may have different dropout risk profiles than those with uniform daily engagement.
 
 \begin{figure}[h]
 \centering
@@ -657,29 +653,29 @@ For each of the 16 window configurations, we:
 
 Figure~\ref{fig:meta_action_dist} reveals the root cause of DQN's poor performance: a dramatic action distribution mismatch between the oracle's optimal strategy and the learned DQN policy.
 
-\begin{figure*}[h]
+\begin{figure}[h]
 \centering
-\includegraphics[width=\textwidth]{../results/meta_window_ablation/action_distributions.pdf}
+\includegraphics[width=0.48\textwidth]{../results/meta_window_ablation/action_distributions.pdf}
 \caption{Action distribution comparison between oracle and DQN policies across all 16 window configurations. (Top) Oracle predominantly selects Logistic Regression (85.7\% average across configs), with minor contributions from RF and GB. (Bottom) DQN completely avoids LR (0.1\%), instead favoring Calibrated RF (36.5\%), Stacking (25.7\%), and GB (21.7\%). This 85.6\% mismatch on the dominant action explains DQN's systematic underperformance.}
 \label{fig:meta_action_dist}
-\end{figure*}
+\end{figure}
 
 \textbf{Oracle strategy (ground truth):}
 \begin{itemize}
-    \item \textbf{LR: 85.7\%} — Dominant choice across nearly all configurations
-    \item RF: 9.1\% — Selected occasionally
-    \item GB: 3.8\% — Rare selection
-    \item Calib RF: 1.1\% — Very rare
-    \item Stacking: 0.3\% — Almost never
+    \item \textbf{LR: 85.7\%} --- Dominant choice across nearly all configurations
+    \item RF: 9.1\% --- Selected occasionally
+    \item GB: 3.8\% --- Rare selection
+    \item Calib RF: 1.1\% --- Very rare
+    \item Stacking: 0.3\% --- Almost never
 \end{itemize}
 
 \textbf{DQN strategy (learned):}
 \begin{itemize}
-    \item \textbf{LR: 0.1\%} — Almost completely avoided (critical failure)
-    \item Calib RF: 36.5\% — Most frequent choice
-    \item Stacking: 25.7\% — Second most frequent
-    \item GB: 21.7\% — Heavily selected
-    \item RF: 16.0\% — Moderately selected
+    \item \textbf{LR: 0.1\%} --- Almost completely avoided (critical failure)
+    \item Calib RF: 36.5\% --- Most frequent choice
+    \item Stacking: 25.7\% --- Second most frequent
+    \item GB: 21.7\% --- Heavily selected
+    \item RF: 16.0\% --- Moderately selected
 \end{itemize}
 
 The 85.6\% absolute difference in LR selection rate represents a fundamental learning failure: the DQN learned to avoid the best model entirely, instead preferring complex ensemble methods that individually perform worse than LR on most samples.
@@ -688,12 +684,12 @@ The 85.6\% absolute difference in LR selection rate represents a fundamental lea
 
 Figure~\ref{fig:meta_gap_analysis} shows how oracle gaps and DQN performance vary across window dimensions and dropout rates.
 
-\begin{figure*}[h]
+\begin{figure}[h]
 \centering
-\includegraphics[width=\textwidth]{../results/meta_window_ablation/gap_analysis.pdf}
-\caption{Gap analysis by window configuration. (Top left) Oracle gap increases with longer prediction windows (21-28 days: 12\% vs 7 days: 7\%). (Top right) DQN consistently underperforms across all window lengths. (Bottom left) Strong negative correlation between oracle gap and dropout rate (r=-0.75) suggests dynamic selection helps most when classes are balanced. (Bottom right) Oracle agreement correlates with oracle gap (r=0.83)—harder tasks require more diverse actions, increasing chance of DQN-oracle matches.}
+\includegraphics[width=0.48\textwidth]{../results/meta_window_ablation/gap_analysis.pdf}
+\caption{Gap analysis by window configuration. (Top left) Oracle gap increases with longer prediction windows (21-28 days: 12\% vs 7 days: 7\%). (Top right) DQN consistently underperforms across all window lengths. (Bottom left) Strong negative correlation between oracle gap and dropout rate (r=-0.75) suggests dynamic selection helps most when classes are balanced. (Bottom right) Oracle agreement correlates with oracle gap (r=0.83)---harder tasks require more diverse actions, increasing chance of DQN-oracle matches.}
 \label{fig:meta_gap_analysis}
-\end{figure*}
+\end{figure}
 
 \textbf{Key patterns:}
 \begin{itemize}
@@ -744,7 +740,7 @@ The buffer quality analysis transforms our understanding of why offline RL fails
     \item The combination of sparse rewards (90\% zeros), noisy rewards (outliers to 18×), and inconsistent oracle actions creates an unlearnable offline problem
 \end{itemize}
 
-\textbf{Critical path forward—State representation enrichment:}
+\textbf{Critical path forward---State representation enrichment:}
 
 The 39.1\% consistency ceiling indicates missing information. Promising additions:
 \begin{enumerate}

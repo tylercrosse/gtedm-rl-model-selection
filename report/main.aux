@@ -65,25 +65,25 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Next Steps}{\thepage }{subsection.6.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Temporal Modeling Extensions}{\thepage }{subsection.6.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {7}Conclusions}{\thepage }{section.7}\protected@file@percent }
-\bibstyle{abbrv}
+\bibstyle{unsrt}
 \bibdata{sigproc}
-\bibcite{concept:drift}{1}
-\bibcite{berens:early}{2}
-\bibcite{cruz:des}{3}
-\bibcite{dalipi:review}{4}
-\bibcite{fernandez:metalearning}{5}
-\bibcite{gardner:ensemble}{6}
-\bibcite{krawczyk:ensemble}{7}
-\bibcite{kumar:cql}{8}
-\bibcite{lan:bandits}{9}
-\bibcite{levine:offline}{10}
-\bibcite{marquez:mining}{11}
-\bibcite{mnih:dqn}{12}
-\bibcite{nagrecha:temporal}{13}
-\bibcite{rice:selection}{14}
-\bibcite{salleh:randomforest}{15}
-\bibcite{wolpert:stacking}{16}
-\bibcite{yu:temporal}{17}
+\bibcite{dalipi:review}{1}
+\bibcite{salleh:randomforest}{2}
+\bibcite{marquez:mining}{3}
+\bibcite{berens:early}{4}
+\bibcite{concept:drift}{5}
+\bibcite{yu:temporal}{6}
+\bibcite{nagrecha:temporal}{7}
+\bibcite{krawczyk:ensemble}{8}
+\bibcite{wolpert:stacking}{9}
+\bibcite{gardner:ensemble}{10}
+\bibcite{cruz:des}{11}
+\bibcite{rice:selection}{12}
+\bibcite{fernandez:metalearning}{13}
+\bibcite{lan:bandits}{14}
+\bibcite{levine:offline}{15}
+\bibcite{mnih:dqn}{16}
+\bibcite{kumar:cql}{17}
 \@writefile{toc}{\contentsline {section}{\numberline {8}References}{\thepage }{section.8}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {A}Window Configuration Ablation: Detailed Analysis}{\thepage }{appendix.A}\protected@file@percent }
 \newlabel{sec:window_ablation_appendix}{{A}{\thepage }{Window Configuration Ablation: Detailed Analysis}{appendix.A}{}}
@@ -106,9 +106,9 @@
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.1}Experiment 1: Behavioral Cloning Baseline}{\thepage }{subsubsection.C.6.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.2}Experiment 2: Probs-Only Feature Ablation}{\thepage }{subsubsection.C.6.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.3}Hierarchy of Failures}{\thepage }{subsubsection.C.6.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.4}Universal LR Avoidance}{\thepage }{subsubsection.C.6.4}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Diagnostic cascade results. Behavioral cloning achieves 3.3$\times $ better oracle agreement than DQN but still underperforms baselines, proving the problem is state representation inadequacy, not algorithm choice. Features provide zero value beyond probabilities.}}{\thepage }{table.5}\protected@file@percent }
 \newlabel{tab:diagnostic_cascade}{{5}{\thepage }{Diagnostic cascade results. Behavioral cloning achieves 3.3$\times $ better oracle agreement than DQN but still underperforms baselines, proving the problem is state representation inadequacy, not algorithm choice. Features provide zero value beyond probabilities}{table.5}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.4}Universal LR Avoidance}{\thepage }{subsubsection.C.6.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.5}Decision: Do Not Pursue Ensemble DQN}{\thepage }{subsubsection.C.6.5}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.6}Implications for Future State Representation}{\thepage }{subsubsection.C.6.6}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {C.6.7}Scientific Contribution}{\thepage }{subsubsection.C.6.7}\protected@file@percent }
@@ -132,6 +132,6 @@
 \newlabel{fig:day_of_week}{{13}{\thepage }{Total events by day of week across all courses. Activity peaks mid-week (Tuesday-Wednesday) and drops on weekends, suggesting regular academic schedules dominate behavior. This pattern motivated temporal distribution features}{figure.13}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces Action distribution comparison between oracle and DQN policies across all 16 window configurations. (Top) Oracle predominantly selects Logistic Regression (85.7\% average across configs), with minor contributions from RF and GB. (Bottom) DQN completely avoids LR (0.1\%), instead favoring Calibrated RF (36.5\%), Stacking (25.7\%), and GB (21.7\%). This 85.6\% mismatch on the dominant action explains DQN's systematic underperformance.}}{\thepage }{figure.14}\protected@file@percent }
 \newlabel{fig:meta_action_dist}{{14}{\thepage }{Action distribution comparison between oracle and DQN policies across all 16 window configurations. (Top) Oracle predominantly selects Logistic Regression (85.7\% average across configs), with minor contributions from RF and GB. (Bottom) DQN completely avoids LR (0.1\%), instead favoring Calibrated RF (36.5\%), Stacking (25.7\%), and GB (21.7\%). This 85.6\% mismatch on the dominant action explains DQN's systematic underperformance}{figure.14}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces Gap analysis by window configuration. (Top left) Oracle gap increases with longer prediction windows (21-28 days: 12\% vs 7 days: 7\%). (Top right) DQN consistently underperforms across all window lengths. (Bottom left) Strong negative correlation between oracle gap and dropout rate (r=-0.75) suggests dynamic selection helps most when classes are balanced. (Bottom right) Oracle agreement correlates with oracle gap (r=0.83)—harder tasks require more diverse actions, increasing chance of DQN-oracle matches.}}{\thepage }{figure.15}\protected@file@percent }
-\newlabel{fig:meta_gap_analysis}{{15}{\thepage }{Gap analysis by window configuration. (Top left) Oracle gap increases with longer prediction windows (21-28 days: 12\% vs 7 days: 7\%). (Top right) DQN consistently underperforms across all window lengths. (Bottom left) Strong negative correlation between oracle gap and dropout rate (r=-0.75) suggests dynamic selection helps most when classes are balanced. (Bottom right) Oracle agreement correlates with oracle gap (r=0.83)—harder tasks require more diverse actions, increasing chance of DQN-oracle matches}{figure.15}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces Gap analysis by window configuration. (Top left) Oracle gap increases with longer prediction windows (21-28 days: 12\% vs 7 days: 7\%). (Top right) DQN consistently underperforms across all window lengths. (Bottom left) Strong negative correlation between oracle gap and dropout rate (r=-0.75) suggests dynamic selection helps most when classes are balanced. (Bottom right) Oracle agreement correlates with oracle gap (r=0.83)---harder tasks require more diverse actions, increasing chance of DQN-oracle matches.}}{\thepage }{figure.15}\protected@file@percent }
+\newlabel{fig:meta_gap_analysis}{{15}{\thepage }{Gap analysis by window configuration. (Top left) Oracle gap increases with longer prediction windows (21-28 days: 12\% vs 7 days: 7\%). (Top right) DQN consistently underperforms across all window lengths. (Bottom left) Strong negative correlation between oracle gap and dropout rate (r=-0.75) suggests dynamic selection helps most when classes are balanced. (Bottom right) Oracle agreement correlates with oracle gap (r=0.83)---harder tasks require more diverse actions, increasing chance of DQN-oracle matches}{figure.15}{}}
 \gdef \@abspage@last{18}
