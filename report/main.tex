@@ -27,7 +27,7 @@
 
 \begin{document}
 
-\title{A Deep Q-Network Meta-Learner for Adaptive Engagement Prediction in Online Learning}
+\title{Limits of Offline Meta-Learning for Student Dropout Prediction: A Diagnostic Analysis}
 
 % Submissions for EDM are double-blind: please do not include any author names or affiliations in the submission. 
 % Anonymous authors:
@@ -159,6 +159,8 @@ Despite the richness of clickstream data, most dropout prediction approaches rem
 
 To address heterogeneity and concept drift, we explore a shift from static model fitting to \textbf{adaptive model selection}. Rather than seeking a single best algorithm on average, we frame prediction as a sequential decision-making task: identifying the optimal model for each student at each time point.
 
+We implement this approach using a Deep Q-Network (DQN) trained on offline demonstrations. While an oracle policy that always selects the best model per-instance achieves 0.825 accuracy (a 9.7\% ``oracle gap'' above static baselines), our DQN and behavioral cloning implementations consistently fail to capture this oracle strategy. Rather than report only this negative result, we conduct a systematic \textbf{diagnostic cascade} that identifies three root causes: (1) a 39.1\% state-action consistency ceiling---similar states in the training buffer agree on oracle actions less than 40\% of the time; (2) complete redundancy of 22 engineered behavioral features for meta-learning, with probabilities-only achieving identical performance; and (3) severe train/test distributional shift. These findings establish that current EDM feature engineering, while effective for base model prediction, is fundamentally inadequate for offline meta-learning---a contribution with implications beyond this specific task.
+
 \section{Related Work}
 
 \subsection{Behavioral Analytics for Engagement Modeling}
@@ -234,7 +236,7 @@ Flat models on engineered features: logistic regression, tuned random forest (40
 \subsection{Meta-Policies}
 \textbf{Probabilities-Only Ablation:} We implement ablation baselines using only model probabilities (5-dim): (1) Logistic regression, (2) MLP (hidden=32). An oracle selector (always picks best model per sample) provides an upper bound.
 
-\textbf{Contextual Bandit:} State = scaled features + per-model probabilities + modality flag (28-dim). Train MLP with KL loss, dropout, and weight decay on soft targets from 4-fold CV.
+\textbf{Behavioral Cloning (Supervised):} State = scaled features + per-model probabilities + modality flag (28-dim). Train MLP with KL divergence loss on soft oracle action labels from 4-fold CV. Unlike DQN, this approach directly predicts oracle actions without reward-based learning.
 
 \textbf{Offline DQN:} Build offline buffer via 4-fold CV. State = features + per-model probabilities + mean probability + dropout-risk bins (31-32 dim). Actions = oracle actions (argmax per sample). Rewards: (1) logprob: $\log(P_{selected}) - \log(P_{baseline})$, (2) clipped: $\mathbb{I}(Correct)$, (3) margin: probability margin $\times$ correctness, (4) hybrid: correctness + 0.5$\times$margin. Dropout-risk bins (low $<$0.33, mid 0.33--0.67, high $>$0.67) one-hot encoded. Q-network: 128$\rightarrow$64$\rightarrow$5 actions, soft target updates ($\tau$=0.05), no bootstrapping (gamma=0).
 
@@ -248,7 +250,7 @@ We use 1,000 cached samples (and larger caches for sensitivity checks), with 80/
 Best single models reach $\sim$0.76 accuracy / $\sim$0.79 AUC (GB) on test. Calibrated RF and soft-vote/stacking are comparable. GRU does not exceed tabular baselines in this setting.
 
 \subsection{Meta-Policies}
-Probabilities-only ablation baselines: Logistic (0.740 acc), MLP (0.745 acc). Contextual bandit: 0.740 test accuracy. DQN with log-probability reward: 0.760 test accuracy, beating probs-only MLP by 2\% relative, confirming feature learning. However, DQN action distribution is highly conservative: 52.5\% calib\_rf selection (vs oracle's 15\%), 0\% LR (vs oracle's 25\%), yielding only 12.5\% oracle agreement. Alternative reward strategies (clipped, margin, hybrid) increase oracle agreement to 15--29.5\% but reduce accuracy to 0.740. Oracle upper bound: 0.825 accuracy, revealing 5.5\% absolute headroom.
+Probabilities-only ablation baselines: Logistic (0.740 acc), MLP (0.745 acc). Behavioral cloning (supervised): 0.740 test accuracy. DQN with log-probability reward: 0.760 test accuracy, comparable to probabilities-only baselines, suggesting minimal gain from engineered features. However, DQN action distribution is highly conservative: 52.5\% calib\_rf selection (vs oracle's 15\%), 0\% LR (vs oracle's 25\%), yielding only 12.5\% oracle agreement. Alternative reward strategies (clipped, margin, hybrid) increase oracle agreement to 15--29.5\% but reduce accuracy to 0.740. Oracle upper bound: 0.825 accuracy, revealing 5.5\% absolute headroom.
 
 % TODO [CRITICAL]: Update all tables with mean±std values from 10k + 5 seeds runs
 % TODO [HIGH]: Add statistical significance markers (*, **, ***) between models
@@ -303,7 +305,7 @@ To quantify the potential benefit of dynamic model selection across window confi
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.48\textwidth]{../results/meta_window_ablation/meta_ablation_overview.pdf}
-\caption{Meta-learning performance across window configurations. (Left) Oracle gap quantifies upper-bound improvement potential, varying from 4.5\% to 15.5\% across configurations. (Center) DQN gap shows current implementation underperforms baselines in 13/16 cases. (Right) Oracle agreement reveals DQN selects different actions than oracle in 95\% of samples on average.}
+\caption{Meta-learning performance across window configurations. (Left) Oracle gap quantifies upper-bound improvement potential, varying from 4.5\% to 15.5\% across configurations. Oracle gap correlates negatively with dropout rate ($r=-0.75$), indicating dynamic selection helps most when prediction is ambiguous. (Center) DQN gap shows current implementation underperforms baselines in 13/16 cases. (Right) Oracle agreement reveals DQN selects different actions than oracle in 95\% of samples on average.}
 \label{fig:meta_oracle_gap}
 \end{figure}
 
@@ -334,7 +336,7 @@ MLP (5-dim, hidden=32) & 0.745 & 0.753 & -- \\
 Oracle (upper bound) & 0.825 & 0.931 & 100\% \\
 \hline
 \multicolumn{4}{l}{\textit{Meta-Policies (Features + Probs, 28-dim)}} \\
-Contextual Bandit (KL loss) & 0.740 & -- & 28.5\%$^\dagger$ \\
+Behavioral Cloning$^\dagger$ & 0.740 & -- & 28.5\% \\
 DQN (logprob reward) & \textbf{0.760} & 0.773 & 12.5\% \\
 DQN (clipped reward) & 0.740 & 0.793 & 15.0\% \\
 DQN (margin reward) & 0.740 & 0.790 & 28.0\% \\
@@ -345,7 +347,7 @@ DQN (logprob + risk bins) & \textbf{0.760} & 0.793 & 10.0\% \\
 DQN (hybrid + risk bins) & 0.740 & 0.788 & \textbf{32.0\%} \\
 \hline
 \end{tabular}
-\caption{Meta-policy performance on held-out test. Ablation baselines use only model probabilities (no features). DQN (logprob) beats probs-only MLP by 2\%, confirming feature learning. Adding dropout-risk bins to state improves oracle agreement for hybrid reward (32.0\% vs 29.5\%). $^\dagger$From diagnostic cascade (Section~\ref{sec:learnability}): despite 3.3$\times$ better oracle agreement than DQN, behavioral cloning still underperforms baselines.}
+\caption{Meta-policy performance on held-out test. Ablation baselines use only model probabilities (no features). Adding dropout-risk bins to state improves oracle agreement for hybrid reward (32.0\% vs 29.5\%). $^\dagger$Behavioral cloning (supervised learning on oracle actions) achieves 3.3$\times$ better oracle agreement than DQN (28.5\% vs 8.5\%), yet both approaches underperform static baselines---features provide zero value beyond model probabilities (Section~\ref{sec:learnability}).}
 \end{table}
 
 \subsection{Oracle Action Distribution Analysis}
@@ -445,6 +447,8 @@ To assess whether the oracle's model selection strategy is learnable from curren
 
 \textbf{Interpretation:} Even if a meta-learner perfectly memorized the training buffer, it would generalize correctly only 39\% of the time on similar test samples. The oracle's optimal strategy is not fully predictable from our current 31-dimensional state representation.
 
+\textbf{Reward-Consistency Paradox:} Buffer quality analysis (Appendix~\ref{sec:buffer_quality}) reveals an additional challenge: samples with low consistency (where oracle actions are hardest to learn) provide the \textit{highest} oracle rewards. This creates a fundamental incompatibility---the training signal is strongest precisely where generalization is least reliable.
+
 \subsection{Diagnostic Cascade: Supervised vs. Reinforcement Learning}
 \label{subsec:diagnostic_cascade_main}
 
@@ -526,6 +530,15 @@ A striking pattern emerges: all meta-learning approaches systematically avoid Lo
 
 The training buffer has fundamentally different class balance than the test set, causing all offline approaches to learn the wrong selection strategy. The 4-fold CV buffer construction creates diverse oracle actions, but test-time evaluation requires overwhelming LR preference. Neither supervised nor RL can overcome this distributional shift without online exploration.
 
+Figure~\ref{fig:meta_action_dist} visualizes this distribution mismatch across 16 window configurations. The oracle predominantly selects LR (85.7\% average), while the DQN almost completely avoids it (0.1\%), instead favoring Calibrated RF (36.5\%), Stacking (25.7\%), and GB (21.7\%). This 85.6\% mismatch on the dominant action class is the proximate cause of DQN's systematic underperformance.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{../results/meta_window_ablation/action_distributions.pdf}
+\caption{Action distribution comparison between oracle and DQN policies across 16 window configurations. Oracle predominantly selects Logistic Regression (85.7\%), while DQN avoids LR entirely (0.1\%), instead favoring ensemble methods. This distribution mismatch---not reward sparsity or training instability---is the root cause of meta-learning failure.}
+\label{fig:meta_action_dist}
+\end{figure}
+
 \subsection{Scientific Implications}
 
 The diagnostic cascade provides three key contributions:
@@ -550,7 +563,7 @@ Our comprehensive evaluation reveals five critical insights:
 
 \textbf{2. When Dynamic Selection Helps:} Dynamic model selection provides the most benefit in \textbf{low-risk and mid-risk bins} where models exhibit specialization. In the mid-risk bin, oracle achieves 69.4\% vs individual models at 48--53\%, demonstrating a 16--21\% absolute improvement. In the high-risk bin, all models converge to 76.7\% (majority class), making selection irrelevant.
 
-\textbf{3. Feature Learning Confirmed:} The probabilities-only ablation baseline (0.745 acc) proves that DQN learns from engineered features beyond simple probability voting, achieving 0.760 accuracy (2\% relative improvement).
+\textbf{3. Feature Redundancy for Meta-Learning:} The diagnostic cascade (Section~\ref{sec:learnability}) reveals that 22 engineered behavioral features provide \textit{zero value} beyond the 5-dimensional probability vector for model selection---both achieve 0.740 accuracy. These features ARE useful for base model prediction, but the oracle's model selection strategy is purely probability-based.
 
 \textbf{4. State Augmentation Improves Diversity:} Adding dropout-risk bins to the DQN state (31-32 dim) improves oracle agreement from 29.5\% to 32.0\% for the hybrid reward, with nearly uniform action distribution (LR 27\%, RF 27.5\%, GB 25\%). However, this increased diversity does not translate to higher accuracy (0.740), highlighting the challenge of offline RL.
 
@@ -606,7 +619,7 @@ This work provides a comprehensive investigation of dynamic model selection for 
 
 \textbf{3. State Augmentation with Dropout-Risk Bins:} We demonstrate that adding dropout-risk bins to the DQN state (31-32 dim) improves oracle agreement from 29.5\% to 32.0\% for explorative policies, with nearly uniform action distribution. However, this increased diversity does not translate to higher accuracy, highlighting offline RL's distributional shift challenge.
 
-\textbf{4. Probabilities-Only Ablation:} We demonstrate that meta-policies learn from engineered features beyond simple probability voting, with DQN achieving 2\% relative improvement (0.760 vs. 0.745) over probability-only baselines.
+\textbf{4. Feature Redundancy Discovery:} Through feature ablation, we discover that 22 engineered behavioral features provide \textit{zero value} beyond the 5-dimensional probability vector for meta-learning (both achieve 0.740 accuracy). While these features are essential for base model prediction, the oracle's model selection strategy is purely probability-based---a surprising finding with implications for future meta-learning feature engineering.
 
 \textbf{5. Reward Shaping and Conservative vs. Explorative Trade-off:} We evaluate four reward strategies and identify a fundamental tension: conservative policies (logprob) achieve higher accuracy (0.760) but low diversity (12.5\% oracle agreement), while explorative policies (hybrid) achieve high oracle agreement (32.0\%) but lower accuracy (0.740).
 
@@ -766,37 +779,6 @@ For each of the 16 window configurations, we:
     \item Compute oracle gap, DQN gap, and oracle agreement metrics
 \end{enumerate}
 
-\subsection{The Critical Failure: Action Distribution Mismatch}
-
-Figure~\ref{fig:meta_action_dist} reveals the root cause of DQN's poor performance: a dramatic action distribution mismatch between the oracle's optimal strategy and the learned DQN policy.
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.48\textwidth]{../results/meta_window_ablation/action_distributions.pdf}
-\caption{Action distribution comparison between oracle and DQN policies across all 16 window configurations. (Top) Oracle predominantly selects Logistic Regression (85.7\% average across configs), with minor contributions from RF and GB. (Bottom) DQN completely avoids LR (0.1\%), instead favoring Calibrated RF (36.5\%), Stacking (25.7\%), and GB (21.7\%). This 85.6\% mismatch on the dominant action explains DQN's systematic underperformance.}
-\label{fig:meta_action_dist}
-\end{figure}
-
-\textbf{Oracle strategy (ground truth):}
-\begin{itemize}
-    \item \textbf{LR: 85.7\%} --- Dominant choice across nearly all configurations
-    \item RF: 9.1\% --- Selected occasionally
-    \item GB: 3.8\% --- Rare selection
-    \item Calib RF: 1.1\% --- Very rare
-    \item Stacking: 0.3\% --- Almost never
-\end{itemize}
-
-\textbf{DQN strategy (learned):}
-\begin{itemize}
-    \item \textbf{LR: 0.1\%} --- Almost completely avoided (critical failure)
-    \item Calib RF: 36.5\% --- Most frequent choice
-    \item Stacking: 25.7\% --- Second most frequent
-    \item GB: 21.7\% --- Heavily selected
-    \item RF: 16.0\% --- Moderately selected
-\end{itemize}
-
-The 85.6\% absolute difference in LR selection rate represents a fundamental learning failure: the DQN learned to avoid the best model entirely, instead preferring complex ensemble methods that individually perform worse than LR on most samples.
-
 \subsection{Performance Across Window Configurations}
 
 Figure~\ref{fig:meta_gap_analysis} shows how oracle gaps and DQN performance vary across window dimensions and dropout rates.
@@ -817,6 +799,7 @@ Figure~\ref{fig:meta_gap_analysis} shows how oracle gaps and DQN performance var
 \end{itemize}
 
 \subsection{Why Did DQN Fail? Buffer Quality Diagnosis}
+\label{sec:buffer_quality}
 
 To understand the root causes of DQN's systematic underperformance, we conducted comprehensive buffer quality analysis, examining reward distributions, state-action consistency, and oracle action patterns. This revealed fundamental challenges beyond simple hyperparameter tuning.
 
