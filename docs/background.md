@@ -52,9 +52,11 @@ This gives a tabular feature vector $\mathbf{x}_i \in \mathbb{R}^d$.
 
 2. **Sequence models (RNNs/GRUs)**
 Feed the event sequence into a recurrent network to learn its own representation of the trajectory:
+
 $$
 \mathbf{h}_T = f_\theta\big((e_1,t_1), \dots, (e_T,t_T)\big)
 $$
+
 Then use $\mathbf{h}_T$ as input to a final classification layer.
 
 In this paper, both types of models show up: **classical tabular models** on engineered features and **sequence models** on the raw-ish clickstream.
@@ -80,15 +82,16 @@ Cross-validation is especially helpful when the dataset is not huge and you're t
 ## **2. Supervised Learning Refresher**
 
 Dropout prediction is a **binary classification** problem:
-
 - Input: feature vector $\mathbf{x}_i \in \mathbb{R}^d$
 - Output: label $y_i \in \{0,1\}$ (e.g., dropout vs non-dropout)
 - Model: $f_\theta(\mathbf{x}_i) \approx p(y_i = 1 \mid \mathbf{x}_i)$
 
 We typically train by minimizing some loss function over the dataset:
+
 $$
 \min_\theta \; \frac{1}{N} \sum_{i=1}^N \ell\big( f_\theta(\mathbf{x}_i), y_i \big)
 $$
+
 For probabilistic classifiers, $\ell$ is often **logistic loss** (a form of cross-entropy).
 
 ### **2.1 Evaluation metrics (with imbalance in mind)**
@@ -96,9 +99,11 @@ For probabilistic classifiers, $\ell$ is often **logistic loss** (a form of cros
 The dataset is often **imbalanced**: many more non-dropouts than dropouts, or vice versa.
 
 - **Accuracy**:
+
 $$
     \text{Acc} = \frac{\#\text{correct}}{\#\text{total}}.
 $$
+
     Easy to understand, but can be misleading with imbalance (predicting "no dropout" for everyone might look good).
 
 - **ROC curve & AUC-ROC**:
@@ -122,6 +127,7 @@ The base models are mostly standard, but it's useful to recall **what they're go
 ### **3.1 Logistic regression**
 
 **Logistic regression** assumes:
+
 $$
 p(y=1 \mid \mathbf{x}) = \sigma(\mathbf{w}^\top \mathbf{x} + b)
 $$
@@ -138,7 +144,6 @@ We frequently add **L2 regularization** on \mathbf{w} to avoid overfitting, espe
 ### **3.2 Decision trees**
 
 A **decision tree** partitions the feature space using axis-aligned splits like:
-
 - "num_video_plays $\leq$ 5?"
 - "days_active $\geq$ 7?"
 
@@ -152,7 +157,6 @@ Properties:
 ### **3.3 Random Forests**
 
 A **Random Forest** builds many decision trees, each on a bootstrap sample of the data and with random subsets of features considered at each split. The final prediction is typically:
-
 - For classification: **average** of class probabilities across trees (or majority vote).
 
 Intuitively:
@@ -163,9 +167,11 @@ Intuitively:
 ### **3.4 Gradient Boosting Trees**
 
 **Gradient Boosting** builds trees sequentially. Each new tree tries to correct the errors of the previous ensemble by fitting to the **residuals** (or gradient of the loss):
+
 $$
 F_{m}(\mathbf{x}) = F_{m-1}(\mathbf{x}) + \eta \cdot h_m(\mathbf{x})
 $$
+
 where:
 - $h_m$ is the new tree,
 - $\eta$ is a learning rate,
@@ -200,7 +206,6 @@ You also include **neural networks**, playing two slightly different roles.
     - Layers: $\mathbf{x} \rightarrow \text{hidden layer(s)} \rightarrow \hat{y}$.
     - Nonlinear activations (ReLU, etc.) allow flexible decision boundaries.
 - **GRU (Gated Recurrent Unit)**:
-
     A recurrent architecture for sequences:
     At each time step t, the GRU updates its hidden state $\mathbf{h}_t$ based on the current event and the previous hidden state.
     - Captures order and temporal dynamics in the clickstream.
@@ -234,17 +239,21 @@ If their errors are not perfectly correlated, combining them can:
 The simplest static ensemble is **soft voting**:
 
 Given base models $f_1, \dots, f_K$, each outputting a probability $p_k = f_k(\mathbf{x})$, define:
+
 $$
 p_{\text{ens}}(\mathbf{x}) = \frac{1}{K} \sum_{k=1}^K p_k
 $$
+
 Then:
 - Predict dropout if $p_{\text{ens}} \geq 0.5$ (or another threshold).
 - Or use $p_{\text{ens}}$ directly for ranking / risk scoring.
 
 You can also use **weighted** averaging:
+
 $$
 p_{\text{ens}}(\mathbf{x}) = \sum_{k=1}^K w_k \, p_k(\mathbf{x}), \quad \sum_k w_k = 1
 $$
+
 where weights reflect validation performance of each base model.
 
 Soft-voting ensembles are:
@@ -258,6 +267,7 @@ Soft-voting ensembles are:
 
 - Level-0 models: base models $f_1, \dots, f_K$.
 - Level-1 model: meta-learner $g$ that takes as input:
+
 $$
     \mathbf{z} = \big(f_1(\mathbf{x}), \dots, f_K(\mathbf{x})\big)
 $$
@@ -282,7 +292,6 @@ Nice, this is where things start to get fun. Let's do Topics 5 and 6 as a cohere
 ## **5. Dynamic Model Selection & Meta-Learning**
 
 Up to now, we've talked about **static** ways of combining models:
-
 - Pick one "best" model and use it everywhere, or
 - Use a static ensemble (e.g., averaging probabilities, stacking) that treats **every student the same way**.
 
@@ -297,6 +306,7 @@ Instead of "one-size-fits-all", we want a **per-instance choice**.
 Static ensemble (soft voting / stacking):
 
 - Learn a mapping:
+
 $$
     \mathbf{z} = (p_1(\mathbf{x}), \dots, p_K(\mathbf{x})) \mapsto \hat{y}
 $$
@@ -307,25 +317,30 @@ This mapping is _global_: every student with the same model outputs gets treated
 Dynamic model selection:
 
 - Instead of merging the outputs into a single probability, we pick **one** model:
+
 $$
     a(\mathbf{x}) \in \{1, \dots, K\}
 $$
+
     and then use that model's prediction:
+
 $$
     \hat{y} = \mathbf{1}\{p_{a(\mathbf{x})}(\mathbf{x}) \ge \tau\}
 $$
+
     or just interpret $p_{a(\mathbf{x})}(\mathbf{x})$ as the risk score.
 
 So the new object we're learning is a **policy** or **selector**:
+
 $$
 \pi(\mathbf{x}) \approx \text{"which model is best for this x?"}
 $$
+
 Static ensembles mix; dynamic selection **routes**.
 
 ### **5.2 Dynamic Classifier Selection (DCS) as a classical idea**
 
 In the pattern recognition literature, this is called **Dynamic Classifier Selection (DCS)**:
-
 - You maintain a **pool of classifiers** (our base models).
 - For each new example, you estimate which classifier is "most competent" in the neighborhood of that example and pick it.
 
@@ -353,9 +368,11 @@ We need to decide what **input** this selector gets. Natural candidates:
     - Simple statistics of disagreement: max-min probability across models, variance, etc.
 
 Call the selector's input $\phi(\mathbf{x})$, the **meta-feature vector**. Then the selector is just a classifier:
+
 $$
 \pi(\phi(\mathbf{x})) \in \{1, \dots, K\}
 $$
+
 This is a key conceptual move:
 
 > We're now training a model _about models_, using features that describe both the data and how the base models behave on that data.
@@ -365,23 +382,24 @@ That's exactly the **meta-learning** view: we're learning **how to choose algori
 ### **5.4 The Algorithm Selection Problem (meta-learning framing)**
 
 From the meta-learning perspective, we can recast this as:
-
 - We have a set of algorithms (our base models).
 - For each problem instance (student), there exists an algorithm that performs best.
 - We want to **learn a mapping** from instance characteristics to the best algorithm.
 
 Formally, suppose for each training example ($\mathbf{x}_i, y_i$) we can compute:
-
 - The loss of each base model:
+
 $$
     \ell_k^{(i)} = \ell(f_k(\mathbf{x}_i), y_i)
 $$
+
 Then the **oracle choice** for that example is:
+
 $$
 a^*_i = \arg\min_k \ell_k^{(i)}.
 $$
-We don't know $a^*_i$ at test time (we won't know $y_i$), but on training/validation data we _can_ compute these oracle actions. That gives us supervision for a second-level learning problem:
 
+We don't know $a^*_i$ at test time (we won't know $y_i$), but on training/validation data we _can_ compute these oracle actions. That gives us supervision for a second-level learning problem:
 - Input: meta-features $\phi(\mathbf{x}_i)$.
 - Label: oracle choice $a^*_i$.
 
@@ -392,13 +410,11 @@ Now we can train a selector \pi to imitate this oracle. That's both:
 ### **5.5 Oracle selector and why it's useful**
 
 The **oracle selector** is a conceptual device:
-
 - For each example, it picks the base model with the best actual performance (e.g., lowest loss).
 - It has access to the true label y_i, so it's not deployable in reality.
     - It represents an **upper bound**: the best we could possibly do if we were restricted to picking among our existing base models one at a time.
 
 Why it matters:
-
 1. **Performance ceiling**
 
     If the oracle selector only beats our best single model by a tiny amount, then dynamic selection is inherently limited: the base models don't complement each other much.
@@ -441,9 +457,11 @@ An MDP is a tuple ($\mathcal{S}, \mathcal{A}, P, R, \gamma$):
 - $\gamma \in [0,1)$: discount factor.
 
 A **policy** $\pi(a \mid s)$ tells you what action to take in each state (possibly stochastically). The goal is to maximize the expected sum of discounted rewards:
+
 $$
 J(\pi) = \mathbb{E}\Big[\sum_{t=0}^{T} \gamma^t R(s_t, a_t, s_{t+1})\Big].
 $$
+
 In RL, we **learn** a policy (and possibly value functions like V(s) or Q(s,a)) from data.
 
 ### **6.2 Mapping model selection to an MDP**
@@ -459,9 +477,11 @@ A natural mapping is:
     - Possibly time information (week number, window index).
 - **Action** $a$:
     A discrete choice of which base model to use:
+
 $$
     a \in \{1, \dots, K\}
 $$
+
 - **Reward** $r$:
     Some function of the correctness and maybe the cost of the chosen model:
     - E.g., $r = 1$ if the selected model predicts the label correctly, 0 otherwise.
@@ -491,9 +511,11 @@ Two possible regimes:
 
 2. **Full RL / multi-step MDP**
     - You treat each student's timeline (or a population-wide process) as a sequence:
+
 $$
         s_0, a_0, r_0, s_1, a_1, r_1, \dots
 $$
+
     - Your policy at step t could affect not only immediate accuracy but also the future state (e.g., which intervention is triggered, how a student engages afterward, etc.).
     - Objective: maximize long-run outcomes, e.g., final course completion, total engagement, etc.
 
@@ -505,12 +527,15 @@ Our paper likely lives closer to the **contextual bandit / one-step** side (sinc
 ### **6.4 Meta-policies and Q-functions**
 
 In RL lingo, we can define a **Q-function**:
+
 $$
 Q^\pi(s, a) = \mathbb{E}\Big[\sum_{t=0}^T \gamma^t r_t \,\Big|\, s_0 = s, a_0 = a, \pi\Big]
 $$
+
 In the simplest one-step setting with reward r defined as prediction correctness:
 - $Q(s,a)$ ≈ probability that base model a will be correct on a student in state s.
 - The optimal policy simply picks:
+
 $$
     \pi^*(s) = \arg\max_a Q^*(s,a)
 $$
@@ -553,9 +578,11 @@ By now we have:
 - A pool of base models $f_1, \dots, f_K$.
 - For each training example ($\mathbf{x}_i, y_i$), we can compute how well each model did.
 - An **oracle selector** that, in hindsight, picks the best-performing model per example:
+
 $$
     a^*_i = \arg\min_k \ell\big(f_k(\mathbf{x}_i), y_i\big)
 $$
+
 So for each example, there is an **expert action**: "use model $a^*_i$ here".
 
 Behavioral cloning is the simplest way to turn those expert actions into a policy.
@@ -567,12 +594,13 @@ In RL / imitation learning, **behavioral cloning (BC)** is just:
 > Take a dataset of state-action pairs from an expert, and train a supervised model to predict the expert's action from the state.
 
 Formally:
-
 - You're given examples $\{(s_i, a_i^*)\}_{i=1}^N$ from an expert policy $\pi^*$.
 - You learn a policy \hat{\pi} by solving:
+
 $$
     \min_{\pi} \frac{1}{N} \sum_{i=1}^N \ell\big(\pi(s_i), a_i^*\big),
 $$
+
     typically with cross-entropy if $a_i^*$ is a discrete action label.
 
 There's no Bellman equation, no discount factor, no future returns, just plain supervised learning.
@@ -586,11 +614,12 @@ So we can directly apply BC: treat oracle-selected model IDs as labels and train
 ### **7.2 Why behavioral cloning makes sense here**
 
 We're trying to approximate:
+
 $$
 \pi^*(s) = \arg\min_k \ell\left(f_k(\mathbf{x}), y\right)
 $$
-but at test time we don't know y. However:
 
+but at test time we don't know y. However:
 - On training/validation data, we _do_ know y, so we can compute $\pi^*(s_i)$ exactly.
 - We can then train $\hat{\pi}$ to approximate $\pi^*$ using only observable features $s_i$.
 
@@ -642,7 +671,6 @@ Behavioral cloning is nice, but it has a limitation:
 > It only learns to **imitate** the oracle; it doesn't care about reward directly, and it can't easily reason about what happens if the oracle is noisy or suboptimal.
 
 Reinforcement learning, in contrast, tries to learn from **rewards**. In our setting, we have something very close to a contextual bandit:
-
 - Each example gives us:
     - State: $s = \phi(\mathbf{x})$
     - Action: base model chosen (potentially many in training, one we'll choose at test time)
@@ -657,15 +685,19 @@ Recall from Topic 6:
 - $Q^\pi(s,a)$ = expected discounted return if you start from state s, take action a, and then follow policy $\pi$.
 
 In full Q-learning, the **Bellman optimality equation** says:
+
 $$
 Q^*(s,a) = \mathbb{E}\big[r + \gamma \max_{a'} Q^*(s', a') \,\big|\, s,a\big].
 $$
+
 We can use this as a regression target:
 
 - Given a dataset of transitions (s,a,r,s'), we train a function approximator Q_\theta(s,a) to minimize:
+
 $$
 \big( Q_\theta(s,a) - [r + \gamma \max_{a'} Q_{\theta^-}(s', a')] \big)^2,
 $$
+
 where $\theta^-$ are parameters of a **target network** (a lagged copy of $\theta$) to stabilize learning.
 
 A **Deep Q-Network (DQN)** is just Q-learning with a deep neural network as the Q-function.
@@ -699,29 +731,39 @@ That means:
 - So we can set $\gamma$ = 0.
 
 Then the Bellman target simplifies:
+
 $$
 Q^*(s,a) = \mathbb{E}[r \mid s,a]
 $$
+
 and the training target becomes:
+
 $$
 y = r.
 $$
+
 In other words, we're just doing **supervised regression** from $(s,a)$ to the one-step reward $r$:
 - For each example:
     - Construct state $s = \phi(\mathbf{x})$.
     - For each action a (base model), compute reward r = 1 if $f_a(\mathbf{x})$ predicted correctly, else 0.
 - Train a network $Q_\theta(s,a)$ to minimize:
+
 $$
     \big( Q_\theta(s,a) - r \big)^2
 $$
+
 This looks like Q-learning, but in this setting it's mathematically equivalent to learning:
+
 $$
 Q(s,a) \approx \Pr[\text{model } a \text{ predicts correctly} \mid s].
 $$
+
 At deployment time, our policy is:
+
 $$
 \pi(s) = \arg\max_a Q_\theta(s,a),
 $$
+
 which is exactly "pick the model that the Q-network thinks has the highest probability of being correct in this state".
 
 So:
@@ -743,7 +785,6 @@ Even with $\gamma = 0$, using a DQN-style architecture can be useful:
     - Then \gamma > 0 becomes meaningful.
 
 So in our paper, the "DQN" label is partly about:
-
 - Reusing the standard deep RL pattern (network of shape $(s) \to \mathbb{R}^K$),
 - Positioning the method as an RL-style meta-policy learner,
 - Making the method conceptually extensible to true sequential control over learners.
@@ -756,9 +797,11 @@ For each example $(\mathbf{x}_i, y_i)$:
     - $s_i = \phi(\mathbf{x}_i)$: student features + base model outputs.
 2. For each action $a \in \{1, \dots, K\}$:
     - Compute action-specific reward:
+
 $$
         r_i(a) = \begin{cases} 1, & \text{if } f_a(\mathbf{x}_i) \text{ predicts } y_i \text{ correctly}\\ 0, & \text{otherwise.} \end{cases}
 $$
+
 3. Store tuples $(s_i, a, r_i(a))$ into our training set for Q-learning.
 
 This is a bit different from classic logged bandits, where you only see the reward for the action actually taken. Because we have all base models and the ground-truth label, we can compute **counterfactual rewards** for all actions offline (for this very specific reward definition).
@@ -772,7 +815,6 @@ That means Q-learning is almost overkill, it's more like multi-output regression
 ### **8.6 Comparing BC and Offline DQN in this environment**
 
 Summarizing the differences:
-
 - **Behavioral Cloning (BC)**:
     - Labels: oracle actions $a^*_i$.
     - Objective: minimize misclassification of the expert's action.
@@ -789,6 +831,8 @@ In practice, we can:
 - Use BC to get a simple meta-policy baseline.
 - Use Q-learning/DQN to see if directly modeling $Q(s,a)$ yields improvements or behaves differently under shift.
 
+---
+
 ## **9. Ablations & Diagnostics**
 
 Once we've built all these models and meta-policies, we still don't really _know_ what's going on until we start poking at the system. That's what ablations and diagnostics are for:
@@ -802,7 +846,6 @@ Think of this as the "what's doing the real work?" section.
 We don't have to fix the observation window to 14 days. We can treat **window length** as a design choice, then empirically test how sensitive performance is to that choice.
 
 Typical setup:
-
 - Try multiple observation windows: e.g. 7, 14, 21, 28 days.
 - For each window length:
     - Recompute features (counts, recency, etc. now defined over that window).
@@ -837,7 +880,6 @@ There are a few common patterns:
     - Or features are constructed in a way that's relatively insensitive to window length (e.g., heavy use of early-recency features).
 
 Interpretation:
-
 - If performance **jumps** going from 7 → 14 days, that tells instructors: _"You probably need at least two weeks of data before making decent dropout predictions."_
 - If performance is similar at 14 vs 28 days, you can argue: _"Using shorter windows is fine; you don't need full-course history for this kind of model."_
 - For our meta-policy story, it also tells us whether **dynamic selection benefits depend on how much history is available**.
@@ -874,7 +916,6 @@ This also says something about how "compressed" the useful signal is in our base
 #### **(b) Group-wise feature ablations**
 
 We can group features into semantically meaningful sets:
-
 - Demographics (age, background).
 - Course metadata (difficulty, category).
 - Engagement volume (counts of interactions).
@@ -883,17 +924,14 @@ We can group features into semantically meaningful sets:
 - Model outputs (probabilities, entropy, disagreement).
 
 Then we do ablations like:
-
 - Remove one group at a time and retrain.
 - Or build models with **only** one group.
 
 Interpretation:
-
 - If removing a group causes a big performance drop, that group is **important**.
 - If using only a group gives decent performance, that group is **self-sufficient**.
 
 Caveats:
-
 - Features are correlated. Removing one group can shift how other groups are used.
 - We should _retrain_ models for each ablation; just zeroing features at test time is misleading.
 
@@ -908,7 +946,6 @@ Feature importance is our way of peeking inside models to see what they're actua
 #### **(a) Tree-based feature importance**
 
 For Random Forests / Gradient Boosting, common importance metrics include:
-
 - **Impurity decrease** (a.k.a. Gini importance):
     - Each split that uses feature j reduces some impurity measure (Gini, entropy).
     - Sum up those reductions, weighted by how many samples pass through the split.
@@ -918,12 +955,10 @@ For Random Forests / Gradient Boosting, common importance metrics include:
     - The bigger the drop, the more important that feature is.
 
 You can apply these either to:
-
 - Base models (e.g., what features matter for predicting dropout overall?), or
 - Meta-models (e.g., what features matter when choosing which base model to trust?).
 
 The latter is particularly interesting:
-
 - High importance for "entropy of model X" → meta-policy is using "how uncertain X is" as a routing signal.
 - High importance for "course difficulty bucket" → different models shine in different course regimes.
 
@@ -952,7 +987,6 @@ It's tempting to stare at a table of AUCs and declare victory. But in a real sys
 ### **10.1 Hierarchy of failures**
 
 Think of our system as having at least two layers:
-
 1. **Base models** $f_1, \dots, f_K$
 2. **Meta-policy** $\pi$ (selector or ensemble)
 
@@ -961,8 +995,7 @@ The overall performance is bounded by what these layers can express.
 #### **(a) Base model limitations**
 
 If all our base models are weak in some region of the data, meta-learning can't magically fix that:
-
-- If the features \mathbf{x} simply don't contain enough information to distinguish dropouts from non-dropouts (Bayes error is high), no combination of models will do well.
+- If the features $\mathbf{x}$ simply don't contain enough information to distinguish dropouts from non-dropouts (Bayes error is high), no combination of models will do well.
 - If every base model has **systematic blind spots** (e.g., they all underperform on low-activity students), the selector can't pick a model that doesn't exist.
 - If all base models are highly similar (same architecture, same data, minor hyperparameter tweaks), then:
     - The oracle selector's performance will only slightly exceed the best single model.
@@ -977,15 +1010,13 @@ If the answer is "not much," the primary failure is at the **base model** layer.
 #### **(b) Meta-policy limitations**
 
 Even if the base models complement each other nicely, the meta-policy might still underperform the oracle because:
-
-- Meta-features \phi(\mathbf{x}) are missing key signals that would tell us _when_ to trust which model.
+- Meta-features $\phi(\mathbf{x})$ are missing key signals that would tell us _when_ to trust which model.
 - The meta-model is underpowered (too simple) or overfitting (too complex, not enough data).
 - Training labels (oracle choices) are noisy:
     - For some examples, multiple models tie.
     - Small stochastic differences in training lead to unstable oracle assignments.
 
 So we can think of:
-
 - **Base model ceiling**: what's possible if we magically always pick the right base model?
 - **Meta-policy gap**: how close the learned policy gets to that ceiling.
 
@@ -994,7 +1025,6 @@ Our ablations and oracle comparisons are really about measuring that hierarchy.
 ### **10.2 Distribution shift**
 
 Real educational platforms are not stationary. We see **distribution shift**:
-
 - New courses with different structure and difficulty.
 - Different cohorts (e.g., summer vs fall students).
 - Policy changes (new grading schemes, platform UX changes).
@@ -1007,13 +1037,11 @@ Loosely, the training distribution $p_{\text{train}}(\mathbf{x}, y)$ is differen
 A "universal" logistic regression, trained on pooled data across many courses and cohorts, learns **one global linear decision boundary** in feature space.
 
 That can be brittle under shift, for reasons like:
-
 - Features that were predictive in one course (e.g., video watch count) may be less so in another (e.g., text-heavy course with few videos).
 - The base rates of dropout change across cohorts.
 - Feature relationships can flip sign (Simpson's paradox type situations).
 
 So a single global model may:
-
 - Overfit majority regimes and underperform on minority or shifted regimes.
 - Produce miscalibrated probabilities in new contexts even if ranking (AUC) is okay.
 
@@ -1032,7 +1060,6 @@ So in principle:
     - For highly active, advanced courses, a sequence model shines.
 
 But this isn't free:
-
 - If the meta-policy was trained on past distributions, it can also **overfit to old patterns of which model to trust**.
 - Under shift where all base models degrade in similar ways, dynamic selection offers limited help.
 - If the meta-features themselves shift (e.g., new event types, new grading patterns), the policy may route decisions inappropriately.
@@ -1046,7 +1073,6 @@ Pulling back from the technical details, what does all this mean for _using_ the
 #### **(a) Limits of prediction quality**
 
 Even with all the machinery (ensembles, meta-learning, RL-ish selectors), there are structural limits:
-
 - **Bayes error**: some students just look identical in the observable features but behave differently in the future.
 - **Label noise**: dropout labels can be ambiguous:
     - A student might "drop out" due to reasons unrelated to engagement signals (illness, job change, etc.).
@@ -1057,13 +1083,11 @@ So even a very fancy model might only yield modest absolute gains over strong ba
 #### **(b) Danger of over-interpreting small gains**
 
 Academic ML loves squeezing out small deltas in metrics:
-
 - +0.01 AUC-ROC
 - +1-2% accuracy
 - Tiny improvements in calibration
 
 On paper, those are publishable; in practice, the implications can be murky:
-
 - If our error bars overlap, that improvement might be within noise.
 - Even if statistically significant, the **practical** effect depends on how predictions are used:
     - Are these models triaging human support staff?
@@ -1071,17 +1095,23 @@ On paper, those are publishable; in practice, the implications can be murky:
     - Only generating dashboards and risk scores?
 
 For educational stakeholders, the questions are more like:
-
 - How many additional at-risk students can we correctly flag at a fixed false-alarm rate?
 - Does this change **who** gets flagged, not just how many?
 - Are the changes robust across courses and cohorts?
 
 Our ablations and oracle comparisons help answer:
-
 - Is the complexity of dynamic selection worth it?
 - Are we genuinely exploiting heterogeneity and specialization among base models?
 - Or are we just adding machinery for a marginal gain that's fragile under shift?
 
 Framed well, the conclusion is sober and honest:
 
-> Dynamic model selection and RL-flavored meta-policies can extract extra performance by tailoring which model we trust for which student, but they're constrained by the quality and diversity of the base models, the information in the features, and the stability of the data distribution. Gains should be interpreted cautiously and in the context of concrete educational decisions, not just leaderboard deltas.
+> Dynamic model selection and RL-flavored meta-policies can extract extra performance by tailoring which model we trust for which student, but they're constrained by the quality and diversity of the base models, the information in the features, and the stability of the data distribution. Gains should be interpreted cautiously and in the context of concrete educational decisions, not just leaderboard deltas.    - Objective: minimize squared error between $Q(s,a)$ and realized reward.
+    - Directly optimizes expected correctness; doesn't rely on the oracle being perfect.
+    - Can exploit structure across actions (e.g., if some models are systematically better for certain states).
+
+In practice, we can:
+- Use the oracle to understand the **headroom** dynamic selection has.
+- Use BC to get a simple meta-policy baseline.
+- Use Q-learning/DQN to see if directly modeling $Q(s,a)$ yields improvements or behaves differently under shift.
+
