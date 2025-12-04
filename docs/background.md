@@ -200,7 +200,7 @@ Calibration matters here because:
 
 ### **3.6 Neural models: MLP and GRU**
 
-You also include **neural networks**, playing two slightly different roles.
+We also include **neural networks**, playing two slightly different roles.
 - **Multilayer Perceptron (MLP)**:
     A feed-forward network operating on the engineered features $\mathbf{x}$.
     - Layers: $\mathbf{x} \rightarrow \text{hidden layer(s)} \rightarrow \hat{y}$.
@@ -284,8 +284,6 @@ Stacking is still **static** in the sense that the meta-learner is one global fu
 - Learn a function that translates those features into a final decision.
 
 Later, in Topics 5-10, we'll go from _one global aggregator_ to **instance-specific** decisions (dynamic model selection), and then to an explicitly sequential / RL framing where choosing a model becomes an _action_ in a broader decision process.
-
-Nice, this is where things start to get fun. Let's do Topics 5 and 6 as a coherent chunk you can drop into a primer doc.
 
 ---
 
@@ -1106,12 +1104,47 @@ Our ablations and oracle comparisons help answer:
 
 Framed well, the conclusion is sober and honest:
 
-> Dynamic model selection and RL-flavored meta-policies can extract extra performance by tailoring which model we trust for which student, but they're constrained by the quality and diversity of the base models, the information in the features, and the stability of the data distribution. Gains should be interpreted cautiously and in the context of concrete educational decisions, not just leaderboard deltas.    - Objective: minimize squared error between $Q(s,a)$ and realized reward.
-    - Directly optimizes expected correctness; doesn't rely on the oracle being perfect.
-    - Can exploit structure across actions (e.g., if some models are systematically better for certain states).
+> Dynamic model selection and RL-flavored meta-policies can extract extra performance by tailoring which model we trust for which student, but they're constrained by the quality and diversity of the base models, the information in the features, and the stability of the data distribution. Gains should be interpreted cautiously and in the context of concrete educational decisions, not just leaderboard deltas.
 
-In practice, we can:
-- Use the oracle to understand the **headroom** dynamic selection has.
-- Use BC to get a simple meta-policy baseline.
-- Use Q-learning/DQN to see if directly modeling $Q(s,a)$ yields improvements or behaves differently under shift.
+---
 
+## **11. Survival Modeling Background**
+
+The classifier story answers “Given what we know by day $t$, will this student eventually drop out?” Survival analysis asks “_When_ do students drop out, and how does that timing differ across groups or features?” That complements the supervised and meta-learning work with time-to-event insight.
+
+### **11.1 Core survival concepts**
+
+- **Time-to-event:** $T$ = time from enrollment/start until dropout; censored if the course ends before dropout is observed.
+- **Survival function:** $S(t) = \Pr(T > t)$ = fraction still active at time $t$.
+- **Hazard:** $h(t) = \lim_{\Delta t \to 0} \frac{\Pr(t \le T < t + \Delta t \mid T \ge t)}{\Delta t}$, the instantaneous dropout risk given survival to $t$.
+- **Right censoring:** Active at the end of the observation window ⇒ contributes information up to that time but is not counted as a dropout.
+
+### **11.2 Kaplan–Meier survival curves**
+
+- Estimate $\hat{S}(t)$ as a step function: at each event time $t_{(j)}$, with $d_j$ dropouts and $n_j$ at risk, update $\hat{S}(t) = \prod_{t_{(j)} \le t} (1 - d_j / n_j)$.
+- Stratify by modality (e.g., online vs in-person) to visualize timing differences (e.g., faster early dropout in MOOCs, slower decline in in-person).
+- Reading the plot: vertical axis = proportion still active; horizontal axis = days since start. Diverging curves signal modality-linked timing differences and justify modality-aware features or policies.
+
+### **11.3 Cox proportional hazards model**
+
+- Model: $h(t \mid \mathbf{x}) = h_0(t) \exp(\beta^\top \mathbf{x})$ with baseline hazard $h_0$ and covariates $\mathbf{x}$.
+- **Hazard ratio (HR):** $\exp(\beta_j)$ for feature $x_j$; HR < 1 protective, HR > 1 risk-increasing; CIs crossing 1 indicate uncertainty.
+- Assumption: proportional hazards (multiplicative, time-constant effects). Good first approximation for dropout; can be checked with standard diagnostics.
+- Interpretation aligned with our LaTeX forest plot: higher engagement volume/active days (HR < 1) are protective; long gaps/inactivity (HR > 1) increase risk.
+
+### **11.4 Cohort-level dropout trajectories**
+
+- Cumulative dropout curves plot $1 - \hat{S}(t)$, the fraction who have dropped by time $t$ (stakeholder-friendly complement to survival curves).
+- Useful for spotting intervention windows (e.g., spikes between days 7–21) and for communicating modality differences (“By day 60, ~70% of online vs ~40% of in-person have dropped”).
+
+### **11.5 How survival modeling complements the rest**
+
+- Validates feature choices (counts, recency, gaps) and modality effects seen in supervised/meta-learning.
+- Highlights when dropout happens, informing policy timing and potential window-specific selectors.
+- Provides a sanity check: features that matter in supervised models should show coherent HRs in Cox and divergence in Kaplan–Meier curves.
+
+### **11.6 How we used this in the paper**
+
+- **Kaplan–Meier curves (Figure: survival_curves_by_mode.png):** Showed modality-separated survival, quantifying faster early dropout in online/MOOC cohorts and motivating modality-aware features/policies.
+- **Cox forest plot (Figure: cox_forest_plot.png):** Reported hazard ratios for key temporal/engagement features, backing the importance of volume, recency, and gap-based signals.
+- **Cohort trajectories:** Provided stakeholder-friendly dropout timelines (1 − S(t)), highlighting the early risk window (weeks 1–3) that informed our proposed intervention timing and contextualized the supervised/meta-learning results.
