@@ -60,11 +60,11 @@ This project investigates dynamic model selection for predicting student engagem
 
 ### Setup
 1. Clone the repository
-2. Set up the environment:
+1. Set up the environment:
    ```bash
    docker-compose up -d
    ```
-3. Follow the [Research Guide](./research/docs/RESEARCH_GUIDE.md) for detailed setup instructions
+1. Follow the [Research Guide](./research/docs/RESEARCH_GUIDE.md) for detailed setup instructions
 
 ## Data
 
