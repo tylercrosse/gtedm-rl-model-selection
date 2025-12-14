@@ -1,4 +1,5 @@
-data/
+data/silver/
+
 .ipynb_checkpoints/
 /spark/
 hadoop/
