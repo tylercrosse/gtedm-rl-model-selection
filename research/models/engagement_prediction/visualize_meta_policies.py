@@ -33,10 +33,18 @@ from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+# Import figure utilities
+from utils.figure_utils import set_size, RCPARAMS
+
 # Import DQN components
 import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from dqn_meta_v2 import QNet, build_buffer, train_candidates
+
+# Set plotting style
+plt.style.use("ggplot")
+sns.set_palette("husl")
+plt.rcParams.update(RCPARAMS["column"])
 
 RF_KWARGS = dict(
     n_estimators=400,
@@ -237,7 +245,7 @@ def visualize_oracle_by_risk_bin(
     data = np.array(data).T  # (n_actions, n_bins)
 
     # Create stacked bar chart
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=set_size("column"))
 
     x = np.arange(len(bin_names))
     width = 0.6
@@ -265,6 +273,9 @@ def visualize_oracle_by_risk_bin(
 
     plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    # Save PDF version too
+    pdf_path = output_path.with_suffix('.pdf')
+    plt.savefig(pdf_path, bbox_inches="tight")
     print(f"✓ Saved: {output_path}")
     plt.close()
 
@@ -277,7 +288,7 @@ def visualize_policy_comparison(
     output_path: str,
 ):
     """Figure 2: DQN vs Oracle action comparison (grouped bar chart)."""
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=set_size("column", aspect=0.7))
 
     x = np.arange(len(action_list))
     width = 0.25
@@ -327,6 +338,9 @@ def visualize_policy_comparison(
 
     plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    # Save PDF version too
+    pdf_path = output_path.with_suffix('.pdf')
+    plt.savefig(pdf_path, bbox_inches="tight")
     print(f"✓ Saved: {output_path}")
     plt.close()
 
@@ -358,7 +372,7 @@ def visualize_sliced_performance(
             acc_matrix[i, bin_idx] = accuracy_score(y_slice, preds_slice)
 
     # Create heatmap
-    fig, ax = plt.subplots(figsize=(8, 6))
+    fig, ax = plt.subplots(figsize=set_size("column", aspect=0.8))
 
     sns.heatmap(
         acc_matrix,
@@ -381,6 +395,9 @@ def visualize_sliced_performance(
 
     plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    # Save PDF version too
+    pdf_path = output_path.with_suffix('.pdf')
+    plt.savefig(pdf_path, bbox_inches="tight")
     print(f"✓ Saved: {output_path}")
     plt.close()
 
@@ -468,7 +485,7 @@ def main():
         test_probs,
         y_test,
         action_list,
-        output_dir / "oracle_by_risk_bin.png",
+        output_dir / "oracle_by_risk_bin_col.png",
     )
 
     # Figure 2: Policy comparison
@@ -477,7 +494,7 @@ def main():
         dqn_logprob_dist,
         dqn_hybrid_dist,
         action_list,
-        output_dir / "policy_comparison.png",
+        output_dir / "policy_comparison_col.png",
     )
 
     # Figure 3: Sliced performance heatmap
@@ -486,7 +503,7 @@ def main():
         test_preds,
         y_test,
         action_list,
-        output_dir / "sliced_performance_heatmap.png",
+        output_dir / "sliced_performance_heatmap_col.png",
     )
 
     print(f"\n✓ All visualizations saved to: {output_dir}")

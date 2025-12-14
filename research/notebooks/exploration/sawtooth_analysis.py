@@ -19,12 +19,45 @@ from datetime import timedelta
 plt.style.use("ggplot")
 sns.set_palette("husl")
 
+# Standard Figure Sizes
+FIGSIZE_1COL = (3.3, 2.5)
+FIGSIZE_1COL_TALL = (3.3, 3.5)
+FIGSIZE_2COL = (7.0, 3.5)
+FIGSIZE_2COL_TALL = (7.0, 5.0)
+
+# Standard Font Sizes
+RCPARAMS_1COL = {
+    "font.size": 16,
+    "axes.titlesize": 18,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 14,
+    "ytick.labelsize": 14,
+    "legend.fontsize": 14,
+    "figure.titlesize": 20,
+}
+RCPARAMS_2COL = {
+    "font.size": 12,
+    "axes.titlesize": 14,
+    "axes.labelsize": 12,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "figure.titlesize": 16,
+}
+
+plt.rcParams.update(RCPARAMS_2COL)
+
 # Configuration
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
 CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
 CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "default")
 CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
+
+# Output Directory for Plots
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
+os.makedirs(PLOTS_DIR, exist_ok=True)
 
 # Color palette
 husl_colors = sns.color_palette("husl", 8)
@@ -147,7 +180,7 @@ dow_top_events = dow_event_summary[
     dow_event_summary["event_type"].isin(top_event_types)
 ]
 
-plt.figure(figsize=(14, 8))
+plt.figure(figsize=FIGSIZE_2COL)
 for event_type in top_event_types:
     data = dow_top_events[dow_top_events["event_type"] == event_type]
     plt.plot(
@@ -165,7 +198,14 @@ plt.xticks(range(1, 8), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
 plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
 plt.grid(True, alpha=0.3)
 plt.tight_layout()
-plt.savefig("event_types_by_day_of_week.png", dpi=300, bbox_inches="tight")
+plt.savefig(
+    os.path.join(PLOTS_DIR, "event_types_by_day_of_week.pdf"), bbox_inches="tight"
+)
+plt.savefig(
+    os.path.join(PLOTS_DIR, "event_types_by_day_of_week.png"),
+    dpi=300,
+    bbox_inches="tight",
+)
 plt.show()
 
 # %%
@@ -178,7 +218,7 @@ total_by_dow = (
 )
 total_by_dow = total_by_dow.sort_values("day_of_week")
 
-plt.figure(figsize=(10, 6))
+plt.figure(figsize=FIGSIZE_2COL)
 plt.bar(
     total_by_dow["day_of_week"],
     total_by_dow["event_count"],
@@ -192,7 +232,8 @@ plt.title("Total Events by Day of Week (In-Person Courses)")
 plt.xticks(range(1, 8), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
 plt.grid(True, alpha=0.3, axis="y")
 plt.tight_layout()
-plt.savefig("total_events_by_day_of_week.png", dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "total_events_by_day_of_week_2col.pdf"))
+plt.savefig(os.path.join(PLOTS_DIR, "total_events_by_day_of_week_2col.png"), dpi=300)
 plt.show()
 
 print("\nTotal events by day:")
@@ -215,7 +256,7 @@ weekday_weekend["period"] = weekday_weekend["is_weekend"].map(
 # Focus on top event types
 top_events_ww = weekday_weekend[weekday_weekend["event_type"].isin(top_event_types)]
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=FIGSIZE_2COL)
 sns.barplot(data=top_events_ww, x="event_type", y="event_count", hue="period")
 plt.xticks(rotation=45, ha="right")
 plt.xlabel("Event Type")
@@ -223,7 +264,8 @@ plt.ylabel("Total Event Count")
 plt.title("Weekday vs Weekend Event Distribution (In-Person Courses)")
 plt.legend(title="Period")
 plt.tight_layout()
-plt.savefig("weekday_vs_weekend_events.png", dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "weekday_vs_weekend_events_2col.pdf"))
+plt.savefig(os.path.join(PLOTS_DIR, "weekday_vs_weekend_events_2col.png"), dpi=300)
 plt.show()
 
 # %%
@@ -264,7 +306,7 @@ ratio_df = pd.DataFrame(event_type_ratios).sort_values(
 print("\nEvent types ranked by weekday/weekend ratio (higher = more weekday-heavy):")
 print(ratio_df.to_string(index=False))
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=FIGSIZE_2COL)
 plt.barh(
     ratio_df["event_type"],
     ratio_df["weekday_to_weekend_ratio"],
@@ -282,7 +324,8 @@ plt.axvline(
 )
 plt.legend()
 plt.tight_layout()
-plt.savefig("event_type_sawtooth_contribution.png", dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "event_type_sawtooth_contribution_2col.pdf"))
+plt.savefig(os.path.join(PLOTS_DIR, "event_type_sawtooth_contribution_2col.png"), dpi=300)
 plt.show()
 
 # %%
@@ -306,7 +349,7 @@ for course_id in in_person_courses[:3]:  # Show first 3 courses as examples
         .index.tolist()
     )
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 10))
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=FIGSIZE_2COL)
 
     # Plot 1: Stacked area chart of event types over time
     pivot_data = (
@@ -343,7 +386,17 @@ for course_id in in_person_courses[:3]:  # Show first 3 courses as examples
 
     plt.tight_layout()
     plt.savefig(
-        f"sawtooth_analysis_{course_id.replace('/', '_').replace('+', '_')}.png",
+        os.path.join(
+            PLOTS_DIR,
+            f"sawtooth_analysis_{course_id.replace('/', '_').replace('+', '_')}.pdf",
+        ),
+        bbox_inches="tight",
+    )
+    plt.savefig(
+        os.path.join(
+            PLOTS_DIR,
+            f"sawtooth_analysis_{course_id.replace('/', '_').replace('+', '_')}.png",
+        ),
         dpi=300,
         bbox_inches="tight",
     )

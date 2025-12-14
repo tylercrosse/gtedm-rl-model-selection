@@ -20,6 +20,34 @@ from scipy.signal import find_peaks
 plt.style.use("ggplot")
 sns.set_palette("husl")
 
+# Standard Figure Sizes
+FIGSIZE_1COL = (3.3, 2.5)
+FIGSIZE_1COL_TALL = (3.3, 3.5)
+FIGSIZE_2COL = (7.0, 3.5)
+FIGSIZE_2COL_TALL = (7.0, 5.0)
+
+# Standard Font Sizes
+RCPARAMS_1COL = {
+    "font.size": 16,
+    "axes.titlesize": 18,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 14,
+    "ytick.labelsize": 14,
+    "legend.fontsize": 14,
+    "figure.titlesize": 20,
+}
+RCPARAMS_2COL = {
+    "font.size": 12,
+    "axes.titlesize": 14,
+    "axes.labelsize": 12,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "figure.titlesize": 16,
+}
+
+plt.rcParams.update(RCPARAMS_2COL)
+
 # Configuration
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
 CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
@@ -28,7 +56,8 @@ CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
 # Output Directory for Plots
-PLOTS_DIR = "plots"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
 os.makedirs(PLOTS_DIR, exist_ok=True)
 print(f"Saving plots to: {PLOTS_DIR}")
 
@@ -180,7 +209,7 @@ if len(spaced_spikes) > 0:
     print(f"\nSpike spacing statistics (n={len(spaced_spikes)}):")
     print(spaced_spikes["days_since_prev_spike"].describe())
 
-    plt.figure(figsize=(12, 6))
+    plt.figure(figsize=FIGSIZE_2COL)
     plt.hist(
         spaced_spikes["days_since_prev_spike"], bins=30, edgecolor="black", alpha=0.7
     )
@@ -204,13 +233,14 @@ if len(spaced_spikes) > 0:
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
-    plt.savefig(os.path.join(PLOTS_DIR, "spike_spacing_distribution.png"), dpi=300)
+    plt.savefig(os.path.join(PLOTS_DIR, "spike_spacing_distribution_2col.pdf"))
+    plt.savefig(os.path.join(PLOTS_DIR, "spike_spacing_distribution_2col.png"), dpi=300)
     plt.show()
 
 # %%
 print("\n📅 Spike Timing Relative to Course Start")
 
-plt.figure(figsize=(14, 8))
+plt.figure(figsize=FIGSIZE_2COL)
 for course_id in in_person_courses:
     course_spikes = spikes_df[spikes_df["course_id"] == course_id]
     if len(course_spikes) > 0:
@@ -227,7 +257,8 @@ plt.ylabel("Course ID")
 plt.title("Major Spike Timing Across Courses\n(Bubble size = spike magnitude)")
 plt.grid(True, alpha=0.3, axis="x")
 plt.tight_layout()
-plt.savefig(os.path.join(PLOTS_DIR, "spike_timing_by_course.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "spike_timing_by_course_2col.pdf"))
+plt.savefig(os.path.join(PLOTS_DIR, "spike_timing_by_course_2col.png"), dpi=300)
 plt.show()
 
 # %%
@@ -282,7 +313,7 @@ top_spike_events = (
 print("\nMost common event types during major spikes:")
 print(top_spike_events)
 
-plt.figure(figsize=(12, 8))
+plt.figure(figsize=FIGSIZE_2COL)
 plt.barh(
     range(len(top_spike_events)),
     top_spike_events.values,
@@ -295,7 +326,8 @@ plt.xlabel("Total Event Count Across All Spikes")
 plt.ylabel("Event Type")
 plt.title("Event Types Most Common During Major Spikes")
 plt.tight_layout()
-plt.savefig(os.path.join(PLOTS_DIR, "spike_event_types.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "spike_event_types_2col.pdf"))
+plt.savefig(os.path.join(PLOTS_DIR, "spike_event_types_2col.png"), dpi=300)
 plt.show()
 
 # %%
@@ -314,7 +346,7 @@ for course_id in courses_with_most_spikes:
     course_data = daily_events_df[daily_events_df["course_id"] == course_id].copy()
     course_spikes = spikes_df[spikes_df["course_id"] == course_id]
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(16, 10))
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=FIGSIZE_2COL)
 
     # Plot 1: Full timeline with spikes marked
     ax1.plot(
@@ -380,6 +412,10 @@ for course_id in courses_with_most_spikes:
 
     plt.tight_layout()
     safe_course_id = course_id.replace("/", "_").replace("+", "_").replace(":", "_")
+    plt.savefig(
+        os.path.join(PLOTS_DIR, f"spike_analysis_{safe_course_id}.pdf"),
+        bbox_inches="tight",
+    )
     plt.savefig(
         os.path.join(PLOTS_DIR, f"spike_analysis_{safe_course_id}.png"),
         dpi=300,

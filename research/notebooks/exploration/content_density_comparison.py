@@ -19,6 +19,34 @@ from matplotlib_venn import venn2
 plt.style.use("ggplot")
 sns.set_palette("husl")
 
+# Standard Figure Sizes
+FIGSIZE_1COL = (3.3, 2.5)
+FIGSIZE_1COL_TALL = (3.3, 3.5)
+FIGSIZE_2COL = (7.0, 3.5)
+FIGSIZE_2COL_TALL = (7.0, 5.0)
+
+# Standard Font Sizes
+RCPARAMS_1COL = {
+    "font.size": 16,
+    "axes.titlesize": 18,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 14,
+    "ytick.labelsize": 14,
+    "legend.fontsize": 14,
+    "figure.titlesize": 20,
+}
+RCPARAMS_2COL = {
+    "font.size": 12,
+    "axes.titlesize": 14,
+    "axes.labelsize": 12,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "figure.titlesize": 16,
+}
+
+plt.rcParams.update(RCPARAMS_2COL)
+
 # Configuration
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
 CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
@@ -27,7 +55,8 @@ CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
 # Output Directory for Plots
-PLOTS_DIR = "plots"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
 os.makedirs(PLOTS_DIR, exist_ok=True)
 
 # Color palette
@@ -147,10 +176,11 @@ def analyze_overlap(df, content_label):
         print(f"Jaccard Similarity: {len_inter / union_len:.1%}")
 
     # Visualization - Venn Diagram
-    plt.figure(figsize=(8, 6))
+    plt.figure(figsize=FIGSIZE_2COL)
     venn2([in_person_ids, online_ids], set_labels=("In-Person", "Online (Combined)"))
     plt.title(f"{content_label} Overlap\n{IN_PERSON_COURSE} vs Online 2021 Sections")
-    plt.savefig(os.path.join(PLOTS_DIR, f"{content_label.lower()}_overlap_venn.png"))
+    plt.savefig(os.path.join(PLOTS_DIR, f"{content_label.lower()}_overlap_venn_2col.pdf"))
+    plt.savefig(os.path.join(PLOTS_DIR, f"{content_label.lower()}_overlap_venn_2col.png"))
     plt.show()
 
     return in_person_ids, online_ids
@@ -175,7 +205,7 @@ def plot_content_counts(df, content_label):
     online_sum = counts[counts["course_id"].isin(ONLINE_COURSES)]["count"].sum()
 
     # Plotting
-    plt.figure(figsize=(10, 6))
+    plt.figure(figsize=FIGSIZE_2COL)
 
     # Prepare data for plotting
     plot_data = counts.copy()
@@ -207,6 +237,9 @@ def plot_content_counts(df, content_label):
     plt.ylabel(f"Number of Unique {content_label}s")
     plt.xticks(rotation=45)
     plt.tight_layout()
+    plt.savefig(
+        os.path.join(PLOTS_DIR, f"{content_label.lower()}_counts_comparison.pdf")
+    )
     plt.savefig(
         os.path.join(PLOTS_DIR, f"{content_label.lower()}_counts_comparison.png")
     )

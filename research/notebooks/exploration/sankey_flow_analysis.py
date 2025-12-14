@@ -20,7 +20,8 @@ CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
 # Output Directory for Plots
-PLOTS_DIR = "plots"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
 os.makedirs(PLOTS_DIR, exist_ok=True)
 
 # Course Sequence (2021 Cohort)

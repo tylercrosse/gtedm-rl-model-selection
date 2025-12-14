@@ -11,6 +11,7 @@ This notebook explores the course data to understand:
 """
 
 import os
+import sys
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -18,9 +19,17 @@ import seaborn as sns
 import clickhouse_connect
 from datetime import timedelta
 
+# Add project root to path for imports
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(0, REPO_ROOT)
+
+# Import figure utilities
+from utils.figure_utils import set_size, RCPARAMS
+
 # Set up plotting style
 plt.style.use("ggplot")
 sns.set_palette("husl")
+plt.rcParams.update(RCPARAMS["full"])  # Full-width figures
 
 # Configuration
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
@@ -30,7 +39,7 @@ CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
 # Output Directory for Plots
-PLOTS_DIR = "plots"
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
 os.makedirs(PLOTS_DIR, exist_ok=True)
 print(f"Saving plots to: {PLOTS_DIR}")
 
@@ -172,7 +181,7 @@ print(courses_df[["course_id", "start_date", "end_date", "student_count", "mode"
 # %%
 print("\n📈 Course Instances Over Time")
 
-plt.figure(figsize=(12, 12))
+plt.figure(figsize=set_size("full", aspect="tall"))
 for _, row in courses_df.iterrows():
     color = MODE_PALETTE[row["mode"]]
     plt.plot(
@@ -194,7 +203,8 @@ plt.xlabel("Date")
 plt.ylabel("Course ID")
 plt.grid(True)
 plt.tight_layout()
-plt.savefig(os.path.join(PLOTS_DIR, "course_instance_timelines.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "course_instance_timelines_full.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(PLOTS_DIR, "course_instance_timelines_full.png"), dpi=300, bbox_inches="tight")
 plt.show()
 
 # %%
@@ -203,7 +213,7 @@ print("\n👥 Enrollment Breakdown")
 enrollment_by_mode = courses_df.groupby("mode")["student_count"].sum().reset_index()
 print(enrollment_by_mode)
 
-plt.figure(figsize=(12, 8))
+plt.figure(figsize=set_size("full"))
 sns.barplot(
     data=courses_df,
     x="course_id",
@@ -215,7 +225,8 @@ sns.barplot(
 plt.xticks(rotation=45, ha="right")
 plt.title("Student Enrollment per Course Instance")
 plt.tight_layout()
-plt.savefig(os.path.join(PLOTS_DIR, "student_enrollment_per_course.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "student_enrollment_per_course_full.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(PLOTS_DIR, "student_enrollment_per_course_full.png"), dpi=300, bbox_inches="tight")
 plt.show()
 
 # %%
@@ -280,11 +291,13 @@ dropout_stats = student_perf_df.groupby("mode")["is_dropout"].mean().reset_index
 dropout_stats["retention_rate"] = 1 - dropout_stats["is_dropout"]
 print(dropout_stats)
 
-plt.figure(figsize=(6, 5))
+plt.figure(figsize=set_size("column"))
+plt.rcParams.update(RCPARAMS["column"])  # Column-width figures
 sns.barplot(data=dropout_stats, x="mode", y="is_dropout", palette=MODE_PALETTE)
 plt.title(f"Dropout Rate by Mode (< {DROPOUT_THRESHOLD_DAYS} days activity)")
 plt.ylabel("Dropout Rate")
-plt.savefig(os.path.join(PLOTS_DIR, "dropout_rate_by_mode.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "dropout_rate_by_mode_col.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(PLOTS_DIR, "dropout_rate_by_mode_col.png"), dpi=300, bbox_inches="tight")
 plt.show()
 
 # %%
@@ -294,7 +307,8 @@ print("\n📝 Grade Distribution by Mode")
 grades_only = student_perf_df[student_perf_df["grade_letter"] != "No Grade"]
 grade_order = ["A", "B", "C", "D", "F"]
 
-plt.figure(figsize=(10, 6))
+plt.figure(figsize=set_size("full"))
+plt.rcParams.update(RCPARAMS["full"])  # Full-width figures
 sns.countplot(
     data=grades_only,
     x="grade_letter",
@@ -305,7 +319,8 @@ sns.countplot(
 plt.title("Grade Distribution by Course Mode")
 plt.xlabel("Grade")
 plt.ylabel("Count")
-plt.savefig(os.path.join(PLOTS_DIR, "grade_distribution_by_mode.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "grade_distribution_by_mode_full.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(PLOTS_DIR, "grade_distribution_by_mode_full.png"), dpi=300, bbox_inches="tight")
 plt.show()
 
 # %%
@@ -317,7 +332,7 @@ interaction_stats = student_perf_df.groupby("mode")[
 print(interaction_stats)
 
 # Boxplots for interactions
-fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+fig, axes = plt.subplots(1, 2, figsize=set_size("full"))
 
 sns.boxplot(
     data=student_perf_df, x="mode", y="total_events", ax=axes[0], showfliers=False
@@ -328,7 +343,8 @@ sns.boxplot(data=student_perf_df, x="mode", y="active_span_days", ax=axes[1])
 axes[1].set_title("Active Span (Days) per Student")
 
 plt.tight_layout()
-plt.savefig(os.path.join(PLOTS_DIR, "interaction_summary_boxplots.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "interaction_summary_boxplots_full.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(PLOTS_DIR, "interaction_summary_boxplots_full.png"), dpi=300, bbox_inches="tight")
 plt.show()
 
 
@@ -380,13 +396,14 @@ heatmap_data = daily_events_df.pivot(
 heatmap_data = heatmap_data.reindex(sorted_course_labels)
 heatmap_data_log = np.log1p(heatmap_data)
 
-plt.figure(figsize=(15, 10))
+plt.figure(figsize=set_size("full", aspect="square"))
 sns.heatmap(heatmap_data_log, cmap="viridis", cbar_kws={"label": "Log(Event Count)"})
 plt.title("Daily Activity Intensity per Course")
 plt.xlabel("Date")
 plt.ylabel("Course")
 plt.tight_layout()
-plt.savefig(os.path.join(PLOTS_DIR, "activity_heatmap.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "activity_heatmap_full.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(PLOTS_DIR, "activity_heatmap_full.png"), dpi=300, bbox_inches="tight")
 plt.show()
 
 # %%
@@ -437,7 +454,7 @@ valid_days = daily_events_df[
     (daily_events_df["day_number"] >= 0) & (daily_events_df["day_number"] <= 120)
 ]
 
-plt.figure(figsize=(12, 6))
+plt.figure(figsize=set_size("full"))
 sns.lineplot(
     data=valid_days,
     x="day_number",
@@ -450,7 +467,8 @@ plt.title("Average Daily Engagement (Relative to Course Start)")
 plt.xlabel("Days Since Course Start")
 plt.ylabel("Average Events per Course")
 plt.grid(True)
-plt.savefig(os.path.join(PLOTS_DIR, "relative_time_engagement.png"), dpi=300)
+plt.savefig(os.path.join(PLOTS_DIR, "relative_time_engagement_full.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(PLOTS_DIR, "relative_time_engagement_full.png"), dpi=300, bbox_inches="tight")
 plt.show()
 
 

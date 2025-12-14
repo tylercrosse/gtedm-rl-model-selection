@@ -19,12 +19,45 @@ from datetime import timedelta
 plt.style.use("ggplot")
 sns.set_palette("husl")
 
+# Standard Figure Sizes
+FIGSIZE_1COL = (3.3, 2.5)
+FIGSIZE_1COL_TALL = (3.3, 3.5)
+FIGSIZE_2COL = (7.0, 3.5)
+FIGSIZE_2COL_TALL = (7.0, 5.0)
+
+# Standard Font Sizes
+RCPARAMS_1COL = {
+    "font.size": 16,
+    "axes.titlesize": 18,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 14,
+    "ytick.labelsize": 14,
+    "legend.fontsize": 14,
+    "figure.titlesize": 20,
+}
+RCPARAMS_2COL = {
+    "font.size": 12,
+    "axes.titlesize": 14,
+    "axes.labelsize": 12,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "figure.titlesize": 16,
+}
+
+plt.rcParams.update(RCPARAMS_2COL)
+
 # Configuration
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
 CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
 CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "default")
 CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
+
+# Output Directory for Plots
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
+os.makedirs(PLOTS_DIR, exist_ok=True)
 
 # Color palette
 husl_colors = sns.color_palette("husl", 8)
@@ -355,7 +388,7 @@ else:
 print("\n📈 Visualization: Exam Participation Rates")
 
 if len(exams_per_course) > 0:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=FIGSIZE_2COL)
 
     # Plot 1: Participation rates
     exams_per_course_sorted = exams_per_course.sort_values(
@@ -399,7 +432,8 @@ if len(exams_per_course) > 0:
         ax2.grid(True, alpha=0.3, axis="y")
 
     plt.tight_layout()
-    plt.savefig("online_exam_analysis.png", dpi=300)
+    plt.savefig(os.path.join(PLOTS_DIR, "online_exam_analysis_2col.pdf"))
+    plt.savefig(os.path.join(PLOTS_DIR, "online_exam_analysis_2col.png"), dpi=300)
     plt.show()
 
 # %%

@@ -13,9 +13,13 @@ import pandas as pd
 import seaborn as sns
 from pathlib import Path
 
+# Import figure utilities
+from utils.figure_utils import set_size, RCPARAMS
+
 # Set style
 plt.style.use("ggplot")
 sns.set_palette("husl")
+# plt.rcParams.update(RCPARAMS["full"])
 
 # Output directory
 OUTPUT_DIR = Path("results/meta_window_ablation")
@@ -24,22 +28,11 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # Load results
 df = pd.read_csv(OUTPUT_DIR / "meta_window_ablation_results.csv")
 
-# Font settings for 2-column figures
-RCPARAMS_2COL = {
-    "font.size": 12,
-    "axes.titlesize": 14,
-    "axes.labelsize": 12,
-    "xtick.labelsize": 10,
-    "ytick.labelsize": 10,
-    "legend.fontsize": 10,
-    "figure.titlesize": 16,
-}
-plt.rcParams.update(RCPARAMS_2COL)
-
 # ============================================================================
 # Figure 1: Oracle Gap, DQN Gap, and Oracle Agreement Heatmaps
 # ============================================================================
-fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.5))
+# fig, axes = plt.subplots(1, 3, figsize=set_size("full", subplots=(1, 3), aspect="square"))
+fig, axes = plt.subplots(1, 3, figsize=(10, 3.3))
 
 metrics = [
     ("oracle_gap", "Oracle Gap\n(Oracle - Best Baseline)", "RdYlGn"),
@@ -80,14 +73,15 @@ for ax, (metric, title, cmap) in zip(axes, metrics):
     ax.set_ylabel("Observation Window (days)", fontsize=11)
 
 plt.tight_layout()
-plt.savefig(OUTPUT_DIR / "meta_ablation_overview.pdf", dpi=300, bbox_inches="tight")
-plt.savefig(OUTPUT_DIR / "meta_ablation_overview.png", dpi=300, bbox_inches="tight")
-print(f"✓ Saved: {OUTPUT_DIR / 'meta_ablation_overview.pdf'}")
+plt.savefig(OUTPUT_DIR / "meta_ablation_overview_full.pdf", dpi=300, bbox_inches="tight")
+plt.savefig(OUTPUT_DIR / "meta_ablation_overview_full.png", dpi=300, bbox_inches="tight")
+print(f"✓ Saved: {OUTPUT_DIR / 'meta_ablation_overview_full.pdf'}")
 plt.close()
 
 # ============================================================================
 # Figure 2: Action Distribution Comparison (Oracle vs DQN)
 # ============================================================================
+# fig, axes = plt.subplots(2, 2, figsize=set_size("full", subplots=(2, 2)))
 fig, axes = plt.subplots(2, 2, figsize=(7.0, 5.0))
 axes = axes.flatten()
 
@@ -109,6 +103,12 @@ for i, (model, label, color) in enumerate(zip(models, model_labels, colors)):
     ax.bar(x, values, bottom=bottom, label=label, color=color, width=0.8)
     bottom += values
 
+# ax.set_ylabel("Oracle Action Proportion")
+# ax.set_xlabel("Window Configuration")
+# ax.set_title("Oracle Action Distribution")
+# ax.set_xticks(x)
+# ax.set_xticklabels(df["config"], rotation=45, ha="right")
+# ax.legend(loc="upper right")
 ax.set_ylabel("Oracle Action Proportion", fontsize=11)
 ax.set_xlabel("Window Configuration", fontsize=11)
 ax.set_title("Oracle Action Distribution", fontsize=12)
@@ -127,6 +127,12 @@ for i, (model, label, color) in enumerate(zip(models, model_labels, colors)):
     ax.bar(x, values, bottom=bottom, label=label, color=color, width=0.8)
     bottom += values
 
+# ax.set_ylabel("DQN Action Proportion")
+# ax.set_xlabel("Window Configuration")
+# ax.set_title("DQN Action Distribution")
+# ax.set_xticks(x)
+# ax.set_xticklabels(df["config"], rotation=45, ha="right")
+# ax.legend(loc="upper right")
 ax.set_ylabel("DQN Action Proportion", fontsize=11)
 ax.set_xlabel("Window Configuration", fontsize=11)
 ax.set_title("DQN Action Distribution", fontsize=12)
@@ -139,6 +145,11 @@ ax.set_ylim(0, 1)
 ax = axes[2]
 oracle_means = [df[f"oracle_action_{m}"].mean() for m in models]
 ax.bar(model_labels, oracle_means, color=colors, alpha=0.7)
+# ax.set_ylabel("Average Proportion")
+# ax.set_title("Oracle: Average Model Selection")
+# ax.set_ylim(0, 1)
+# for i, v in enumerate(oracle_means):
+#     ax.text(i, v + 0.02, f"{v:.2f}", ha="center")
 ax.set_ylabel("Average Proportion", fontsize=11)
 ax.set_title("Oracle: Average Model Selection", fontsize=12)
 ax.set_ylim(0, 1)
@@ -149,6 +160,11 @@ for i, v in enumerate(oracle_means):
 ax = axes[3]
 dqn_means = [df[f"dqn_action_{m}"].mean() for m in models]
 ax.bar(model_labels, dqn_means, color=colors, alpha=0.7)
+# ax.set_ylabel("Average Proportion")
+# ax.set_title("DQN: Average Model Selection")
+# ax.set_ylim(0, 1)
+# for i, v in enumerate(dqn_means):
+#     ax.text(i, v + 0.02, f"{v:.2f}", ha="center")
 ax.set_ylabel("Average Proportion", fontsize=11)
 ax.set_title("DQN: Average Model Selection", fontsize=12)
 ax.set_ylim(0, 1)
@@ -156,14 +172,17 @@ for i, v in enumerate(dqn_means):
     ax.text(i, v + 0.02, f"{v:.2f}", ha="center", fontsize=9)
 
 plt.tight_layout()
-plt.savefig(OUTPUT_DIR / "action_distributions.pdf", dpi=300, bbox_inches="tight")
-plt.savefig(OUTPUT_DIR / "action_distributions.png", dpi=300, bbox_inches="tight")
-print(f"✓ Saved: {OUTPUT_DIR / 'action_distributions.pdf'}")
+plt.savefig(OUTPUT_DIR / "action_distributions_full.pdf", dpi=300, bbox_inches="tight")
+plt.savefig(OUTPUT_DIR / "action_distributions_full.png", dpi=300, bbox_inches="tight")
+print(f"✓ Saved: {OUTPUT_DIR / 'action_distributions_full.pdf'}")
 plt.close()
 
 # ============================================================================
 # Figure 3: Gap Analysis by Window Dimension
 # ============================================================================
+# fig, axes = plt.subplots(
+#     2, 2, figsize=set_size("full", subplots=(2, 2))
+# )
 fig, axes = plt.subplots(2, 2, figsize=(7.0, 5.0))
 
 # By observation window
@@ -173,6 +192,9 @@ x = np.arange(len(obs_summary))
 width = 0.35
 ax.bar(x - width / 2, obs_summary["oracle_gap"], width, label="Oracle Gap", color="green", alpha=0.7)
 ax.bar(x + width / 2, obs_summary["dqn_gap"], width, label="DQN Gap", color="red", alpha=0.7)
+# ax.set_xlabel("Observation Window (days)")
+# ax.set_ylabel("Average Gap")
+# ax.set_title("Gap by Observation Window")
 ax.set_xlabel("Observation Window (days)", fontsize=11)
 ax.set_ylabel("Average Gap", fontsize=11)
 ax.set_title("Gap by Observation Window", fontsize=12)
@@ -187,6 +209,9 @@ pred_summary = df.groupby("pred_days")[["oracle_gap", "dqn_gap"]].mean()
 x = np.arange(len(pred_summary))
 ax.bar(x - width / 2, pred_summary["oracle_gap"], width, label="Oracle Gap", color="green", alpha=0.7)
 ax.bar(x + width / 2, pred_summary["dqn_gap"], width, label="DQN Gap", color="red", alpha=0.7)
+# ax.set_xlabel("Prediction Window (days)")
+# ax.set_ylabel("Average Gap")
+# ax.set_title("Gap by Prediction Window")
 ax.set_xlabel("Prediction Window (days)", fontsize=11)
 ax.set_ylabel("Average Gap", fontsize=11)
 ax.set_title("Gap by Prediction Window", fontsize=12)
@@ -214,15 +239,18 @@ z = np.polyfit(df["oracle_gap"], df["oracle_agreement"] * 100, 1)
 p = np.poly1d(z)
 x_line = np.linspace(df["oracle_gap"].min(), df["oracle_gap"].max(), 100)
 ax.plot(x_line, p(x_line), "b--", alpha=0.8, linewidth=2)
+# ax.set_xlabel("Oracle Gap")
+# ax.set_ylabel("Oracle Agreement (%)")
+# ax.set_title(f"Oracle Agreement vs Oracle Gap\n(r={df['oracle_gap'].corr(df['oracle_agreement']):.3f})")
 ax.set_xlabel("Oracle Gap", fontsize=11)
 ax.set_ylabel("Oracle Agreement (%)", fontsize=11)
 ax.set_title(f"Oracle Agreement vs Oracle Gap\n(r={df['oracle_gap'].corr(df['oracle_agreement']):.3f})", fontsize=12)
 ax.grid(True, alpha=0.3)
 
 plt.tight_layout()
-plt.savefig(OUTPUT_DIR / "gap_analysis.pdf", dpi=300, bbox_inches="tight")
-plt.savefig(OUTPUT_DIR / "gap_analysis.png", dpi=300, bbox_inches="tight")
-print(f"✓ Saved: {OUTPUT_DIR / 'gap_analysis.pdf'}")
+plt.savefig(OUTPUT_DIR / "gap_analysis_full.pdf", dpi=300, bbox_inches="tight")
+plt.savefig(OUTPUT_DIR / "gap_analysis_full.png", dpi=300, bbox_inches="tight")
+print(f"✓ Saved: {OUTPUT_DIR / 'gap_analysis_full.pdf'}")
 plt.close()
 
 # ============================================================================

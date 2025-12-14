@@ -18,6 +18,34 @@ import clickhouse_connect
 plt.style.use("ggplot")
 sns.set_palette("husl")
 
+# Standard Figure Sizes
+FIGSIZE_1COL = (3.3, 2.5)
+FIGSIZE_1COL_TALL = (3.3, 3.5)
+FIGSIZE_2COL = (7.0, 3.5)
+FIGSIZE_2COL_TALL = (7.0, 5.0)
+
+# Standard Font Sizes
+RCPARAMS_1COL = {
+    "font.size": 16,
+    "axes.titlesize": 18,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 14,
+    "ytick.labelsize": 14,
+    "legend.fontsize": 14,
+    "figure.titlesize": 20,
+}
+RCPARAMS_2COL = {
+    "font.size": 12,
+    "axes.titlesize": 14,
+    "axes.labelsize": 12,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "figure.titlesize": 16,
+}
+
+plt.rcParams.update(RCPARAMS_2COL)
+
 # Configuration
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
 CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
@@ -26,7 +54,8 @@ CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
 
 # Output Directory for Plots
-PLOTS_DIR = "plots"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
 os.makedirs(PLOTS_DIR, exist_ok=True)
 
 # Target Course
@@ -179,7 +208,7 @@ print("\n🎨 Visualizing Trajectories...")
 
 
 def plot_group(user_ids, group_name, color):
-    plt.figure(figsize=(12, 8))
+    plt.figure(figsize=FIGSIZE_2COL)
 
     for uid in user_ids:
         user_data = traj_df[traj_df["user_id"] == uid]
@@ -217,10 +246,11 @@ def plot_group(user_ids, group_name, color):
     plt.plot([0, 100], [0, 1], "k--", alpha=0.2, label="Steady Pace")
 
     plt.tight_layout()
-    filename = f"trajectories_{group_name.lower().replace(' ', '_')}.png"
-    plt.savefig(os.path.join(PLOTS_DIR, filename), dpi=300)
+    base_filename = f"trajectories_{group_name.lower().replace(' ', '_')}"
+    plt.savefig(os.path.join(PLOTS_DIR, f"{base_filename}_2col.pdf"))
+    plt.savefig(os.path.join(PLOTS_DIR, f"{base_filename}_2col.png"), dpi=300)
     plt.show()
-    print(f"Saved {filename}")
+    print(f"Saved {base_filename}.pdf and {base_filename}.png")
 
 
 # Plot the three groups

@@ -16,12 +16,45 @@ import clickhouse_connect
 plt.style.use("ggplot")
 sns.set_palette("husl")
 
+# Standard Figure Sizes
+FIGSIZE_1COL = (3.3, 2.5)
+FIGSIZE_1COL_TALL = (3.3, 3.5)
+FIGSIZE_2COL = (7.0, 3.5)
+FIGSIZE_2COL_TALL = (7.0, 5.0)
+
+# Standard Font Sizes
+RCPARAMS_1COL = {
+    "font.size": 16,
+    "axes.titlesize": 18,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 14,
+    "ytick.labelsize": 14,
+    "legend.fontsize": 14,
+    "figure.titlesize": 20,
+}
+RCPARAMS_2COL = {
+    "font.size": 12,
+    "axes.titlesize": 14,
+    "axes.labelsize": 12,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "figure.titlesize": 16,
+}
+
+plt.rcParams.update(RCPARAMS_2COL)
+
 # Configuration
 CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
 CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_PORT", "8123"))
 CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "default")
 CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "your_secure_password")
 EVENTS_TABLE = "edx_analytics.events"
+
+# Output Directory for Plots
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+PLOTS_DIR = os.path.join(REPO_ROOT, "report", "figures")
+os.makedirs(PLOTS_DIR, exist_ok=True)
 
 # Color palette
 husl_colors = sns.color_palette("husl", 8)
@@ -203,7 +236,7 @@ if len(exam_by_mode) > 0:
 
     plot_data = exam_by_mode[exam_by_mode["event_type"].isin(top_exam_types)]
 
-    plt.figure(figsize=(14, 8))
+    plt.figure(figsize=FIGSIZE_2COL)
 
     # Pivot for grouped bar chart
     pivot_data = plot_data.pivot(
@@ -221,7 +254,8 @@ if len(exam_by_mode) > 0:
     plt.title("Top 10 Exam-Related Events by Course Mode")
     plt.legend(title="Course Mode")
     plt.tight_layout()
-    plt.savefig("exam_events_by_mode.png", dpi=300)
+    plt.savefig(os.path.join(PLOTS_DIR, "exam_events_by_mode_2col.pdf"))
+    plt.savefig(os.path.join(PLOTS_DIR, "exam_events_by_mode_2col.png"), dpi=300)
     plt.show()
 
 # %%
