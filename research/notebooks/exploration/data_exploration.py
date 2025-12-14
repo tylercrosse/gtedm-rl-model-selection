@@ -10,11 +10,40 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import warnings
-warnings.filterwarnings('ignore')
+
+warnings.filterwarnings("ignore")
 
 # Set up plotting style
-plt.style.use('default')
+plt.style.use("ggplot")
 sns.set_palette("husl")
+
+# Standard Figure Sizes
+FIGSIZE_1COL = (3.3, 2.5)
+FIGSIZE_1COL_TALL = (3.3, 3.5)
+FIGSIZE_2COL = (7.0, 3.5)
+FIGSIZE_2COL_TALL = (7.0, 5.0)
+
+# Standard Font Sizes
+RCPARAMS_1COL = {
+    "font.size": 16,
+    "axes.titlesize": 18,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 14,
+    "ytick.labelsize": 14,
+    "legend.fontsize": 14,
+    "figure.titlesize": 20,
+}
+RCPARAMS_2COL = {
+    "font.size": 12,
+    "axes.titlesize": 14,
+    "axes.labelsize": 12,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "figure.titlesize": 16,
+}
+
+plt.rcParams.update(RCPARAMS_2COL)
 
 # %%
 # TODO: Change this if you downloaded the dataset to a different location
@@ -24,6 +53,7 @@ PATH_TO_DATA = "../../../data/silver/events_v2"
 # DuckDB constants point to the Delta Lake data
 DUCKDB_EVENTS_VIEW = "events_v2_duckdb"
 DUCKDB_DATA_GLOB = str(Path(PATH_TO_DATA) / "**" / "*.parquet")
+
 
 # %%
 def create_duckdb_connection():
@@ -52,6 +82,7 @@ def create_duckdb_connection():
 
     return con
 
+
 # %%
 print("🔌 Initializing DuckDB connection...")
 duckdb_con = create_duckdb_connection()
@@ -73,7 +104,7 @@ sample_df = duckdb_con.sql(f"""
 print(f"Sample data shape: {sample_df.shape}")
 print(f"\nSample data columns:")
 for i, col in enumerate(sample_df.columns):
-    print(f"{i+1:2d}. {col}")
+    print(f"{i + 1:2d}. {col}")
 
 # %%
 # Analyze event types distribution
@@ -95,11 +126,13 @@ print(event_type_counts)
 # %%
 # Create visualization for event types
 print("📊 Creating event types visualization...")
-fig = px.bar(event_type_counts.head(10),
-             x='event_type',
-             y='count',
-             title='Top 10 Most Common Event Types',
-             labels={'count': 'Number of Events', 'event_type': 'Event Type'})
+fig = px.bar(
+    event_type_counts.head(10),
+    x="event_type",
+    y="count",
+    title="Top 10 Most Common Event Types",
+    labels={"count": "Number of Events", "event_type": "Event Type"},
+)
 fig.update_layout(xaxis_tickangle=-45)
 fig.write_html("figures/event_types_viz.html")
 print("✅ Event types visualization saved to figures/event_types_viz.html")
@@ -120,7 +153,12 @@ monthly_events = duckdb_con.sql(f"""
     ORDER BY year, month
 """).df()
 
-monthly_events['date'] = pd.to_datetime(monthly_events['year'].astype(str) + '-' + monthly_events['month'].astype(str) + '-01')
+monthly_events["date"] = pd.to_datetime(
+    monthly_events["year"].astype(str)
+    + "-"
+    + monthly_events["month"].astype(str)
+    + "-01"
+)
 
 print("Monthly event summary:")
 print(monthly_events.head(10))
@@ -131,25 +169,29 @@ print("📊 Creating monthly trends visualization...")
 fig = make_subplots(specs=[[{"secondary_y": True}]])
 
 fig.add_trace(
-    go.Bar(x=monthly_events['date'],
-           y=monthly_events['event_count'],
-           name="Events",
-           marker_color='lightblue'),
-    secondary_y=False
+    go.Bar(
+        x=monthly_events["date"],
+        y=monthly_events["event_count"],
+        name="Events",
+        marker_color="lightblue",
+    ),
+    secondary_y=False,
 )
 
 fig.add_trace(
-    go.Line(x=monthly_events['date'],
-           y=monthly_events['unique_users'],
-           name="Unique Users",
-           marker_color='red'),
-    secondary_y=True
+    go.Line(
+        x=monthly_events["date"],
+        y=monthly_events["unique_users"],
+        name="Unique Users",
+        marker_color="red",
+    ),
+    secondary_y=True,
 )
 
 fig.update_layout(
-    title='Monthly Trends: Events and Unique Users',
-    xaxis_title='Month',
-    hovermode='x unified'
+    title="Monthly Trends: Events and Unique Users",
+    xaxis_title="Month",
+    hovermode="x unified",
 )
 fig.update_yaxes(title_text="Event Count", secondary_y=False)
 fig.update_yaxes(title_text="Unique Users", secondary_y=True)
@@ -179,17 +221,16 @@ print(course_stats.head(10))
 # %%
 # Course popularity visualization
 print("📊 Creating course activity visualization...")
-fig = px.scatter(course_stats,
-                 x='unique_users',
-                 y='total_events',
-                 size='unique_users',
-                 color='unique_users',
-                 hover_name='course_id',
-                 title='Course Activity: Events vs Unique Users (Top 20)',
-                 labels={
-                     'unique_users': 'Unique Users',
-                     'total_events': 'Total Events'
-                 })
+fig = px.scatter(
+    course_stats,
+    x="unique_users",
+    y="total_events",
+    size="unique_users",
+    color="unique_users",
+    hover_name="course_id",
+    title="Course Activity: Events vs Unique Users (Top 20)",
+    labels={"unique_users": "Unique Users", "total_events": "Total Events"},
+)
 fig.update_layout(showlegend=False)
 fig.write_html("figures/course_activity_viz.html")
 print("✅ Course activity visualization saved to figures/course_activity_viz.html")
@@ -217,12 +258,14 @@ print(user_stats.head(10))
 # %%
 # User engagement distribution
 print("📊 Creating user engagement visualization...")
-fig = px.histogram(user_stats,
-                   x='total_events',
-                   title='Distribution of User Activity Levels (Top 500)',
-                   labels={'total_events': 'Total Events per User'},
-                   marginal='box',
-                   nbins=50)
+fig = px.histogram(
+    user_stats,
+    x="total_events",
+    title="Distribution of User Activity Levels (Top 500)",
+    labels={"total_events": "Total Events per User"},
+    marginal="box",
+    nbins=50,
+)
 fig.update_layout(showlegend=False)
 fig.write_html("figures/user_engagement_viz.html")
 print("✅ User engagement visualization saved to figures/user_engagement_viz.html")
@@ -251,21 +294,25 @@ if len(video_stats) > 0:
 
     # Video engagement visualization
     print("📊 Creating video engagement visualization...")
-    fig = px.scatter(video_stats,
-                     x='unique_viewers',
-                     y='total_views',
-                     size='avg_watch_time',
-                     color='avg_watch_time',
-                     hover_name='video_id',
-                     title='Video Engagement: Views vs Unique Viewers (Top 20)',
-                     labels={
-                         'unique_viewers': 'Unique Viewers',
-                         'total_views': 'Total Views',
-                         'avg_watch_time': 'Average Watch Time (seconds)'
-                     })
+    fig = px.scatter(
+        video_stats,
+        x="unique_viewers",
+        y="total_views",
+        size="avg_watch_time",
+        color="avg_watch_time",
+        hover_name="video_id",
+        title="Video Engagement: Views vs Unique Viewers (Top 20)",
+        labels={
+            "unique_viewers": "Unique Viewers",
+            "total_views": "Total Views",
+            "avg_watch_time": "Average Watch Time (seconds)",
+        },
+    )
     fig.update_layout(showlegend=False)
     fig.write_html("figures/video_engagement_viz.html")
-    print("✅ Video engagement visualization saved to figures/video_engagement_viz.html")
+    print(
+        "✅ Video engagement visualization saved to figures/video_engagement_viz.html"
+    )
 else:
     print("No play_video events found in sample")
 

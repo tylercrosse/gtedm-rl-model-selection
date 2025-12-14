@@ -1,108 +1,108 @@
 # EdX Research Framework Guide
 
-A comprehensive guide for conducting research with the organized edX analytics framework.
+A comprehensive guide for conducting research with the EdX analytics framework.
+
+**For high-level project overview, see [README.md](../../README.md)**
+**For background on the concepts covered see [background.md](../../docs/background.md)**
 
 ## 🚀 Quick Start
 
 ### 1. Environment Setup
 
+From the project root directory:
+
 ```bash
-# Navigate to research directory
-cd research/
+# Install all dependencies with uv
+uv sync
 
-# Set up the research environment
-python scripts/setup_environment.py
-
-# Install Jupyter kernel (optional)
-python -m ipykernel install --user --name edx-research --display-name "EdX Research"
+# Verify installation
+uv run python -c "import pandas, numpy, sklearn, torch; print('✅ All dependencies installed')"
 ```
 
 ### 2. Start Jupyter Lab
 
 ```bash
-jupyter lab
+# From project root
+uv run jupyter lab
 ```
 
 Navigate to the `research/notebooks/` directory and start exploring!
 
+### 3. Optional: Set up ClickHouse for Large-Scale Queries
+
+```bash
+# Start ClickHouse database
+docker-compose up -d
+
+# Check status
+docker-compose ps
+```
+
 ## 📁 Project Structure
 
-```
+```text
 research/
-├── requirements.txt           # Python dependencies
 ├── docs/                      # Documentation
 │   └── RESEARCH_GUIDE.md      # This guide
-├── models/                   # Machine learning models
-│   ├── course_completion/    # Course completion prediction
-│   └── grade_prediction/     # Grade prediction
-├── notebooks/                # Jupyter notebooks & scripts
-│   ├── exploration/         # Data exploration scripts
-│   ├── experiments/         # Experimental analysis
-│   ├── examples/           # Usage examples
-│   └── reports/            # Generated outputs
-├── scripts/                # Utility scripts
-│   ├── setup_environment.py
-│   └── results_manager.py
-└── infrastructure/         # Infrastructure setup
-    └── clickhouse/         # ClickHouse configuration
+├── models/                    # Machine learning models
+│   ├── course_completion/     # Course completion prediction
+│   ├── engagement_prediction/ # Student engagement prediction (primary)
+│   └── grade_prediction/      # Grade prediction
+├── notebooks/                 # Jupyter notebooks & scripts
+│   ├── exploration/           # Data exploration scripts
+│   ├── experiments/           # Experimental analysis
+│   └── examples/              # Usage examples
+├── data/                      # Data processing utilities
+└── infrastructure/            # Infrastructure setup
+    └── clickhouse/            # ClickHouse configuration
 ```
 
-## 🔧 Configuration
-
-1. **Copy the configuration template:**
-   ```bash
-   cp config.py.example config.py
-   ```
-
-2. **Update your settings:**
-   ```python
-   # config.py
-   CLICKHOUSE_HOST = "your-clickhouse-host"
-   CLICKHOUSE_PASSWORD = "your-secure-password"
-   DATA_PATH = "../../data/silver/events_v2"
-   ```
+See [README.md](../../README.md) for the complete project structure including `report/`, `utils/`, and `results/` directories.
 
 ## 📊 Running Experiments
 
-### Using the Modular Pipeline
+### Running Model Training Scripts
 
-The course completion prediction model is organized into reusable modules:
+The primary research focus is on student engagement prediction. Run experiments using `uv`:
 
-```python
-# Import the pipeline
-from research.models.course_completion import run_full_pipeline
+```bash
+# From project root
 
-# Run with default settings
-run_full_pipeline()
+# Train engagement prediction models
+uv run python -m research.models.engagement_prediction.train_baselines
 
-# Run with custom parameters
-run_full_pipeline(
-    sample_size=5000,
-    horizon_days=14,
-    model_type="random_forest"
-)
+# Run specific model type
+uv run python -m research.models.engagement_prediction.train_lstm
+
+# Train course completion models
+uv run python -m research.models.course_completion.train
 ```
 
-### Using Individual Components
+### Using Models in Notebooks
 
 ```python
-# Import individual modules
+# Import model modules
+from research.models.engagement_prediction import baseline_models
 from research.models.course_completion.data import data_loader
-from research.models.course_completion.features import feature_extractor
-from research.models.course_completion.training import model_trainer
 
-# Create ClickHouse client
-client = data_loader.create_clickhouse_client()
+# Import utilities
+from utils.figure_utils import set_size, RCPARAMS
 
-# Load training data
-training_df = data_loader.prepare_training_data(client, sample_size=1000)
+# Your analysis code here...
+```
 
-# Extract features
-features_df = feature_extractor.extract_features_for_training_data(client, training_df)
+### Experiment Outputs
 
-# Train model
-X, y, feature_columns = model_trainer.prepare_features_and_labels(features_df)
-model, scaler, importance = model_trainer.train_baseline_model(X, y)
+All experiment results are saved to the `results/` directory at the project root:
+
+```text
+results/
+├── engagement_prediction/
+│   ├── models/              # Saved model checkpoints
+│   ├── metrics/             # Performance metrics
+│   └── predictions/         # Model predictions
+├── ablation_studies/        # Window configuration studies
+└── plots/                   # Exploratory visualizations
 ```
 
 ## 🔍 Data Exploration
@@ -154,68 +154,220 @@ df = client.query_df("""
 """)
 ```
 
+## 📊 Creating Publication-Quality Visualizations
+
+### Standard Workflow
+
+
+1. **Import the utilities:**
+
+   ```python
+   from utils.figure_utils import set_size, RCPARAMS
+   import matplotlib.pyplot as plt
+   import seaborn as sns
+   ```
+
+2. **Set up your figure:**
+
+   ```python
+   # Use ggplot style
+   plt.style.use("ggplot")
+
+   # Single-column figure (most common)
+   plt.rcParams.update(RCPARAMS["column"])
+   fig, ax = plt.subplots(figsize=set_size("column"))
+
+   # Full-width figure (for wide plots or multi-panel)
+   plt.rcParams.update(RCPARAMS["full"])
+   fig, ax = plt.subplots(figsize=set_size("full"))
+   ```
+
+3. **Create your plot:**
+
+   ```python
+   # Your plotting code
+   ax.plot(x, y, label="Model A")
+   ax.set_xlabel("Feature Window (days)")
+   ax.set_ylabel("F1 Score")
+   ax.legend()
+   ```
+
+4. **Save both formats:**
+
+   ```python
+   # ALWAYS save both PDF (for LaTeX) and PNG (for presentations)
+   fig.savefig("report/figures/my_figure.pdf", bbox_inches="tight")
+   fig.savefig("report/figures/my_figure.png", dpi=300, bbox_inches="tight")
+   plt.close()
+   ```
+
+### Figure Types and Sizing
+
+| Use Case | Configuration | LaTeX Environment |
+|----------|---------------|-------------------|
+| Standard plot | `set_size("column")` | `\begin{figure}` with `\columnwidth` |
+| Wide plot/multi-panel | `set_size("full")` | `\begin{figure*}` with `\textwidth` |
+| Two side-by-side | `set_size("column", fraction=0.48)` | Subfigures at `0.48\columnwidth` |
+| Square heatmap | `set_size("column", aspect="square")` | `\begin{figure}` with `\columnwidth` |
+
+### Exploratory vs. Publication Plots
+
+**Exploratory plots** (save to `plots/` or `results/plots/`):
+
+- Can use any format (HTML for interactive Plotly charts)
+- No strict size requirements
+- Focus on insight discovery
+
+**Publication plots** (save to `report/figures/`):
+
+- MUST use `figure_utils.py` for sizing
+- MUST save both PDF and PNG
+- MUST follow naming convention: `figN_description.{pdf,png}`
+- Use ggplot style for consistency
+
+## 📝 Working with the Paper
+
+### Compiling the LaTeX Paper
+
+```bash
+# From project root
+cd report
+
+# Build the PDF
+latexmk -pdf main.tex
+
+# Clean auxiliary files
+latexmk -c
+
+# Full clean (including PDF)
+latexmk -C
+```
+
+### Adding Figures to the Paper
+
+1. **Create figure using standards above** and save to `report/figures/`
+2. **Add to LaTeX:**
+
+   ```latex
+   % Single-column figure
+   \begin{figure}[t]
+   \centering
+   \includegraphics[width=\columnwidth]{figures/my_figure.pdf}
+   \caption{Your caption here}
+   \label{fig:my_figure}
+   \end{figure}
+
+   % Full-width figure (spans both columns)
+   \begin{figure*}[t]
+   \centering
+   \includegraphics[width=\textwidth]{figures/wide_figure.pdf}
+   \caption{Your wide figure caption}
+   \label{fig:wide_figure}
+   \end{figure*}
+   ```
+
+3. **Reference in text:** `See Figure~\ref{fig:my_figure}...`
+
 ## 🚀 Best Practices
 
-### 1. **Reproducible Research**
+### 1. Reproducible Research
+
 - Set random seeds: `random_state=42`
 - Document all parameters and configuration
 - Use version control for code and results
 - Save metadata with all outputs
 
-### 2. **Performance Optimization**
+### 2. Performance Optimization
+
 - Use sampling for initial exploration: `USING SAMPLE 0.01%`
 - Leverage ClickHouse for large-scale queries
 - Process data in batches when possible
 - Monitor memory usage with large datasets
 
-### 3. **Code Organization**
+### 3. Code Organization
+
 - Keep notebooks focused on single analyses
-- Use the modular pipeline for complex experiments
+- Use modular functions for reusable code
 - Follow the established directory structure
 - Document your methodology in markdown cells
 
-### 4. **Results Management**
-- Use descriptive experiment names
-- Include parameters in saved results
-- Clean up old results regularly
-- Version control important outputs
+### 4. Visualization Standards
+
+- **ALWAYS** use `utils/figure_utils.py` for publication figures
+- **ALWAYS** save both PDF and PNG versions
+- Follow consistent color palette (ggplot style)
+- Check figure readability at publication scale
 
 ## 🔧 Troubleshooting
 
-### Potential Issues
+### Common Issues
 
-**1. Memory Issues**
-```python
-# Use smaller samples
-USING SAMPLE 0.001% (reservoir)
+#### 1. Dependency Issues
 
-# Process in chunks
-for chunk in pd.read_parquet(file, chunksize=10000):
-    # Process chunk
+```bash
+# Reinstall all dependencies
+uv sync --reinstall
+
+# Verify Python version (requires 3.10+)
+python --version
+
+# Check if uv is installed
+uv --version
 ```
 
-**2. Connection Issues**
-```python
+#### 2. ClickHouse Connection Issues
+
+```bash
 # Check ClickHouse status
 docker-compose ps
 
-# Test connection
-from research.models.course_completion.data import data_loader
-try:
-    client = data_loader.create_clickhouse_client()
-    print("✅ Connection successful")
-except Exception as e:
-    print(f"❌ Connection failed: {e}")
+# View logs
+docker-compose logs clickhouse
+
+# Restart ClickHouse
+docker-compose restart clickhouse
 ```
 
-**3. Import Errors**
-```bash
-# Reinstall dependencies
-cd research/
-pip install -r requirements.txt
+#### 3. Import Errors
 
-# Update Jupyter kernel
-python -m ipykernel install --user --name edx-research --display-name "EdX Research"
+```bash
+# Make sure you're running from project root
+pwd  # Should show: .../edx-research-base
+
+# Run with uv to use correct environment
+uv run python -m research.models.engagement_prediction.train
+
+# For notebooks, make sure to use uv
+uv run jupyter lab
+```
+
+#### 4. Figure Size/Font Issues
+
+If figures look wrong in the compiled paper:
+
+```python
+# Make sure you're using the utilities correctly
+from utils.figure_utils import set_size, RCPARAMS
+
+# Update rcParams BEFORE creating the figure
+plt.rcParams.update(RCPARAMS["column"])
+
+# Use set_size for figsize
+fig, ax = plt.subplots(figsize=set_size("column"))
+
+# Check that fonts are readable in the PDF
+```
+
+#### 5. LaTeX Compilation Errors
+
+```bash
+# Clean build artifacts and try again
+cd report
+latexmk -C
+latexmk -pdf main.tex
+
+# Check for missing packages
+# Make sure you have a full LaTeX distribution (TeX Live or MacTeX)
 ```
 
 ## 📈 Extending the Framework
@@ -223,69 +375,163 @@ python -m ipykernel install --user --name edx-research --display-name "EdX Resea
 ### Adding New Models
 
 1. **Create model directory:**
+
    ```bash
-   mkdir -p research/models/your_model/{data,features,training}
+   mkdir -p research/models/your_model_name/
    ```
 
-2. **Implement core modules:**
-   - `config.py` - Model configuration
-   - `data/data_loader.py` - Data loading utilities
-   - `features/feature_extractor.py` - Feature extraction
-   - `training/model_trainer.py` - Model training and evaluation
+2. **Implement your model:**
 
-3. **Create pipeline script:**
+   Create a Python module with your model implementation. Follow the structure in `research/models/engagement_prediction/` as a reference.
+
+3. **Add training script:**
+
    ```python
-   # research/models/your_model/pipeline.py
-   def run_full_pipeline(parameters...):
-       # Your pipeline implementation
+   # research/models/your_model_name/train.py
+
+   def train_model(config):
+       """Train your model with given configuration."""
+       # Your training code
+       pass
+
+   if __name__ == "__main__":
+       # CLI interface using argparse
+       train_model(config)
+   ```
+
+4. **Run your model:**
+
+   ```bash
+   uv run python -m research.models.your_model_name.train
    ```
 
 ### Adding New Analyses
 
-1. **Create exploration script:**
-   ```python
-   # research/notebooks/exploration/your_analysis.py
-   # Your analysis code here
+1. **Create a Jupyter notebook:**
+
+   ```bash
+   # In research/notebooks/exploration/ or research/notebooks/experiments/
+   uv run jupyter lab
    ```
 
-2. **Document in notebook:**
+2. **Import utilities:**
+
    ```python
-   # Convert to Jupyter notebook when ready
-   # jupyter nbconvert --to notebook your_analysis.py
+   # In your notebook
+   from utils.figure_utils import set_size, RCPARAMS
+   from research.models.engagement_prediction import baseline_models
+
+   # Your analysis code
    ```
+
+3. **Save results:**
+   - Exploratory plots → `plots/` or `results/plots/`
+   - Publication figures → `report/figures/` (both PDF and PNG)
+   - Model outputs → `results/your_analysis_name/`
 
 ## 📋 Research Workflow
 
-1. **🔍 Exploration Phase**
-   - Use `research/notebooks/exploration/` scripts
-   - Understand data structure and patterns
-   - Identify research questions
+### 1. 🔍 Exploration Phase
 
-2. **🧪 Experimentation Phase**
-   - Develop hypotheses in `research/notebooks/experiments/`
-   - Test different approaches and parameters
-   - Use modular pipeline for systematic experiments
+- Use `research/notebooks/exploration/` for initial data analysis
+- Understand data structure and patterns
+- Identify research questions and hypotheses
+- Create exploratory visualizations (save to `plots/`)
 
-3. **📊 Analysis Phase**
-   - Generate comprehensive results using ResultsManager
-   - Create visualizations and reports
-   - Document findings and insights
+### 2. 🧪 Experimentation Phase
 
-4. **📚 Documentation Phase**
-   - Update research documentation
-   - Share findings with team
-   - Archive important results
+- Develop experiments in `research/notebooks/experiments/`
+- Test different model architectures and hyperparameters
+- Run systematic ablation studies
+- Save experiment outputs to `results/`
 
-## 🤝 Contributing
+### 3. 📊 Analysis Phase
+
+- Analyze results across all experiments
+- Create publication-quality visualizations using `utils/figure_utils.py`
+- Save figures to `report/figures/` (both PDF and PNG)
+- Document findings in notebooks
+
+### 4. 📝 Writing Phase
+
+- Add figures to `report/main.tex`
+- Write/update paper sections
+- Compile with `latexmk -pdf main.tex`
+- Iterate based on results
+
+### 5. 📚 Documentation Phase
+
+- Update this guide if you add new workflows
+- Share findings with team
+- Archive important results with clear naming
+
+## 🤝 Contributing to This Project
 
 When adding new research components:
 
-1. **Follow the established structure**
-2. **Use the ResultsManager for outputs**
-3. **Document your methodology**
-4. **Test your code thoroughly**
-5. **Update this guide as needed**
+1. **Follow established patterns**
+   - Use `uv run` for all Python commands
+   - Follow directory structure conventions
 
-- **Documentation:** Update guides when adding new functionality
-- **Code Review:** Follow established patterns and best practices
+2. **Visualization standards**
+   - **ALWAYS** use `utils/figure_utils.py` for publication figures
+   - **ALWAYS** save both PDF and PNG
+   - Follow ggplot style for consistency
+
+3. **Document your work**
+   - Add docstrings to functions
+   - Document methodology in notebook markdown cells
+   - Update this guide when adding new workflows
+
+4. **Code quality**
+   - Use Black formatter (automatic with `uv`)
+   - Set random seeds for reproducibility
+   - Save experiment configurations with results
+
+## 📚 Additional Resources
+
+- **[README.md](../../README.md)** - Project overview and quick start
+- **[ClickHouse Docs](../infrastructure/clickhouse/README_CLICKHOUSE.md)** - Database setup and query patterns
+- **[utils/figure_utils.py](../../utils/figure_utils.py)** - Figure sizing utilities source code
+
+## 💡 Quick Referenceƒ
+
+### Common Commands
+
+```bash
+# Install/update dependencies
+uv sync
+
+# Run model training
+uv run python -m research.models.engagement_prediction.train
+
+# Start Jupyter Lab
+uv run jupyter lab
+
+# Compile paper
+cd report && latexmk -pdf main.tex
+
+# Start/stop ClickHouse
+docker-compose up -d
+docker-compose down
+```
+
+### Directory Quick Reference
+
+| Directory | Purpose |
+|-----------|---------|
+| `research/models/` | Model implementations |
+| `research/notebooks/exploration/` | Data exploration |
+| `research/notebooks/experiments/` | Experiment analysis |
+| `results/` | Experiment outputs and saved models |
+| `plots/` | Exploratory/interactive visualizations |
+| `report/figures/` | Publication-ready figures (PDF + PNG) |
+| `report/` | LaTeX paper source |
+| `utils/` | Shared utilities (especially `figure_utils.py`) |
+
+### File Naming Conventions
+
+- Publication figures: `figN_description.{pdf,png}` in `report/figures/`
+- Experiment results: `results/model_type_YYYYMMDD_description/`
+- Notebooks: `description.ipynb` in appropriate subdirectory
 
