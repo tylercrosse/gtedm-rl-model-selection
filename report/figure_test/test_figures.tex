@@ -1,0 +1,244 @@
+% Test document for figure sizing in EDM article class
+% Compile with: latexmk -pdf test_figures.tex
+
+\documentclass{../edm_article}
+
+\usepackage{graphicx}
+\usepackage{subcaption}  % For subfigures
+
+\begin{document}
+
+\title{Figure Sizing Test Document}
+\numberofauthors{1}
+\author{Test}
+\maketitle
+
+% =============================================================================
+\section{Introduction}
+% =============================================================================
+
+This document tests figure sizing for the EDM article two-column layout.
+
+\textbf{Key dimensions from edm\_article.cls:}
+\begin{itemize}
+    \item \verb|\textwidth| = 42pc = 504pt $\approx$ 6.97 inches (full page)
+    \item \verb|\columnsep| = 2pc = 24pt $\approx$ 0.33 inches
+    \item \verb|\columnwidth| = 240pt $\approx$ 3.32 inches (single column)
+\end{itemize}
+
+\textbf{Correct LaTeX usage:}
+\begin{itemize}
+    \item In \texttt{figure}: use \verb|width=\columnwidth|
+    \item In \texttt{figure*}: use \verb|width=\textwidth|
+    \item For subfigures: use fractions of \verb|\columnwidth|
+\end{itemize}
+
+% =============================================================================
+\section{Single-Column Figures}
+% =============================================================================
+
+Standard single-column figure using golden ratio aspect:
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{test_figures/single_col.pdf}
+\caption{Single-column figure (3.32'' $\times$ 2.05'') with golden ratio aspect. Check: Are axis labels readable? Is the legend clear?}
+\label{fig:single_col}
+\end{figure}
+
+Taller variant for plots with legends below:
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{test_figures/single_col_tall.pdf}
+\caption{Taller single-column figure with 0.8 aspect ratio.}
+\label{fig:single_col_tall}
+\end{figure}
+
+Square variant for heatmaps and confusion matrices:
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{test_figures/single_col_square.pdf}
+\caption{Square single-column figure (3.32'' $\times$ 3.32'') for heatmaps.}
+\label{fig:single_col_square}
+\end{figure}
+
+Larger font variant for comparison:
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{test_figures/single_col_larger.pdf}
+\caption{Single-column with \textbf{larger fonts}. Compare with Figure~\ref{fig:single_col}.}
+\label{fig:single_col_larger}
+\end{figure}
+
+% =============================================================================
+\section{Subfigures: Two Side-by-Side}
+% =============================================================================
+
+Two subfigures in one column (each 0.48\verb|\columnwidth| $\approx$ 1.59''):
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.48\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/half_col_subfig_a.pdf}
+    \caption{Line plot}
+    \label{fig:half_a}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/half_col_subfig_b.pdf}
+    \caption{Bar chart}
+    \label{fig:half_b}
+\end{subfigure}
+\caption{Two subfigures side-by-side. Are axis labels still readable at this size?}
+\label{fig:two_subfigs}
+\end{figure}
+
+Larger font variant:
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.48\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/half_col_larger.pdf}
+    \caption{Larger fonts}
+    \label{fig:half_larger_a}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/half_col_larger.pdf}
+    \caption{Larger fonts}
+    \label{fig:half_larger_b}
+\end{subfigure}
+\caption{Two subfigures with \textbf{larger fonts}. Compare with Figure~\ref{fig:two_subfigs}.}
+\label{fig:two_subfigs_larger}
+\end{figure}
+
+% =============================================================================
+\section{Subfigures: Three Side-by-Side}
+% =============================================================================
+
+Three subfigures in one column (each 0.32\verb|\columnwidth| $\approx$ 1.06''):
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.32\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/third_col_subfig_a.pdf}
+    \caption{A}
+    \label{fig:third_a}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.32\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/third_col_subfig_b.pdf}
+    \caption{B}
+    \label{fig:third_b}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.32\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/third_col_subfig_c.pdf}
+    \caption{C}
+    \label{fig:third_c}
+\end{subfigure}
+\caption{Three subfigures---this is very tight. Consider if you really need three across.}
+\label{fig:three_subfigs}
+\end{figure}
+
+Larger font variant:
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.32\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/third_col_larger.pdf}
+    \caption{Lg}
+    \label{fig:third_larger_a}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.32\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/third_col_larger.pdf}
+    \caption{Lg}
+    \label{fig:third_larger_b}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.32\columnwidth}
+    \includegraphics[width=\linewidth]{test_figures/third_col_larger.pdf}
+    \caption{Lg}
+    \label{fig:third_larger_c}
+\end{subfigure}
+\caption{Three subfigures with \textbf{larger fonts}. Compare with Figure~\ref{fig:three_subfigs}.}
+\label{fig:three_subfigs_larger}
+\end{figure}
+
+% =============================================================================
+\section{Full-Width Figures}
+% =============================================================================
+
+Full-width figures span both columns using \texttt{figure*}:
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{test_figures/full_width.pdf}
+\caption{Full-width figure (6.97'' $\times$ 4.31'') using \texttt{figure*}. Fonts can be smaller since minimal scaling occurs.}
+\label{fig:full_width}
+\end{figure*}
+
+Multi-panel full-width (1$\times$3 grid):
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{test_figures/full_width_multipanel.pdf}
+\caption{Multi-panel full-width figure. The \texttt{subplots=(1,3)} parameter adjusts height.}
+\label{fig:full_width_multi}
+\end{figure*}
+
+2$\times$2 grid full-width:
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{test_figures/full_width_2x2.pdf}
+\caption{2$\times$2 grid full-width figure. Uses \texttt{subplots=(2,2)} for proportional height.}
+\label{fig:full_width_2x2}
+\end{figure*}
+
+Larger font variant:
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{test_figures/full_width_larger.pdf}
+\caption{Full-width figure with \textbf{larger fonts}. Compare with Figure~\ref{fig:full_width}.}
+\label{fig:full_width_larger}
+\end{figure*}
+
+% =============================================================================
+\section{Summary}
+% =============================================================================
+
+\textbf{Recommended settings} (fill in after review):
+
+\begin{table}[htbp]
+\centering
+\caption{Figure Sizing Recommendations}
+\begin{tabular}{lccc}
+\hline
+\textbf{Type} & \textbf{Size (in)} & \textbf{Font} & \textbf{Verdict} \\
+\hline
+Full-width & 6.97 $\times$ 4.31 & 10pt & \\
+Single column & 3.32 $\times$ 2.05 & 9pt & \\
+Half column & 1.59 $\times$ 0.99 & 8pt & \\
+Third column & 1.06 $\times$ 0.66 & 7pt & \\
+\hline
+\end{tabular}
+\label{tab:recommendations}
+\end{table}
+
+\textbf{Usage example:}
+\begin{verbatim}
+from figure_utils import set_size, RCPARAMS
+
+plt.rcParams.update(RCPARAMS['column'])
+fig, ax = plt.subplots(figsize=set_size('column'))
+# ... create plot ...
+fig.savefig('figure.pdf', bbox_inches='tight')
+\end{verbatim}
+
+\end{document}

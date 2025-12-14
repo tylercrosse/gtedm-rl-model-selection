@@ -32,12 +32,12 @@
 
 % Submissions for EDM are double-blind: please do not include any author names or affiliations in the submission. 
 % Anonymous authors:
-\numberofauthors{5}
-\author{
-Anonymous\\
-       \affaddr{Anonymous Institution}\\
-       \email{anonymous@anonymous.edu}
-}
+\numberofauthors{4}
+% \author{
+% Anonymous\\
+%        \affaddr{Anonymous Institution}\\
+%        \email{anonymous@anonymous.edu}
+% }
 %An example of how to include
 % multiple authors is below for after the paper has been accepted.
 
@@ -69,7 +69,7 @@ Anonymous\\
 % % of EIGHT authors. SIX appear on the 'first-page' (for formatting
 % % reasons) and the remaining two appear in the \additionalauthors section.
 % %
-% \author{
+\author{
 % % You can go ahead and credit any number of authors here,
 % % e.g. one 'row of three' or two rows (consisting of one row of three
 % % and a second row of one, two or three).
@@ -81,47 +81,27 @@ Anonymous\\
 % % e-mail address with \email.
 % %
 % % 1st. author
-% \alignauthor
-% Ben Trovato\titlenote{Dr.~Trovato insisted his name be first.}\\
-%        \affaddr{Institute for Clarity in Documentation}\\
-%        \affaddr{1932 Wallamaloo Lane}\\
-%        \affaddr{Wallamaloo, New Zealand}\\
-%        \email{trovato@corporation.com}
-% % 2nd. author
-% \alignauthor
-% G.K.M. Tobin\titlenote{The secretary disavows
-% any knowledge of this author's actions.}\\
-%        \affaddr{Institute for Clarity in Documentation}\\
-%        \affaddr{P.O. Box 1212}\\
-%        \affaddr{Dublin, Ohio 43017-6221}\\
-%        \email{webmaster@marysville-ohio.com}
-% % 3rd. author
-% \alignauthor Lars Th{\o}rv{\"a}ld\titlenote{This author is the
-% one who did all the really hard work.}\\
-%        \affaddr{The Th{\o}rv{\"a}ld Group}\\
-%        \affaddr{1 Th{\o}rv{\"a}ld Circle}\\
-%        \affaddr{Hekla, Iceland}\\
-%        \email{larst@affiliation.org}
-% \and  % use '\and' if you need 'another row' of author names
-% % 4th. author
-% \alignauthor Lawrence P. Leipuner\\
-%        \affaddr{Brookhaven Laboratories}\\
-%        \affaddr{Brookhaven National Lab}\\
-%        \affaddr{P.O. Box 5000}\\
-%        \email{lleipuner@researchlabs.org}
-% % 5th. author
-% \alignauthor Sean Fogarty\\
-%        \affaddr{NASA Ames Research Center}\\
-%        \affaddr{Moffett Field}\\
-%        \affaddr{California 94035}\\
-%        \email{fogartys@amesres.org}
-% % 6th. author
-% \alignauthor Charles Palmer\\
-%        \affaddr{Palmer Research Laboratories}\\
-%        \affaddr{8600 Datapoint Drive}\\
-%        \affaddr{San Antonio, Texas 78229}\\
-%        \email{cpalmer@prl.com}
-% }
+\alignauthor
+Tyler Crosse\\
+    %    \affaddr{Georgia Institute of Technology}\\
+       \email{\footnotesize tcrosse3@gatech.edu}
+% 2nd. author
+\alignauthor
+Dustin LeDuc\\
+    %    \affaddr{Georgia Institute of Technology}\\
+       \email{\footnotesize dleduc6@gatech.edu}
+\and  % use '\and' if you need 'another row' of author names
+% 3rd. author
+\alignauthor
+Alan Nadelsticher\\
+    %    \affaddr{Georgia Institute of Technology}\\
+       \email{\footnotesize alan.nadelsticher@gatech.edu}
+% 4th. author
+\alignauthor
+Thomas Trask\\
+    %    \affaddr{Georgia Institute of Technology}\\
+       \email{\footnotesize thomas.trask@gatech.edu}
+}
 % % There's nothing stopping you putting the seventh, eighth, etc.
 % % author on the opening page (as the 'third row') but we ask,
 % % for aesthetic reasons that you place these 'additional authors'
@@ -307,7 +287,7 @@ To quantify the potential benefit of dynamic model selection across window confi
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.48\textwidth]{figures/meta_ablation_overview.pdf}
+\includegraphics[width=0.48\textwidth]{figures/meta_ablation_overview_full.pdf}
 \caption{Meta-learning performance across window configurations. (Left) Oracle gap quantifies upper-bound improvement potential, varying from 4.5\% to 15.5\% across configurations. Oracle gap correlates negatively with dropout rate ($r=-0.75$), indicating dynamic selection helps most when prediction is ambiguous. (Center) DQN gap shows current implementation underperforms baselines in 13/16 cases. (Right) Oracle agreement reveals DQN selects different actions than oracle in 95\% of samples on average.}
 \label{fig:meta_oracle_gap}
 \end{figure}
@@ -359,7 +339,7 @@ Analysis of oracle actions (best model per sample) reveals model specialization.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.48\textwidth]{figures/oracle_by_risk_bin.png}
+\includegraphics[width=0.48\textwidth]{figures/oracle_by_risk_bin_col.png}
 \caption{Oracle model selection by dropout risk level. Stacked bars show percentage of oracle selections for each model within each risk bin. GB (green) dominates low-risk scenarios, LR (red) is favored for mid-risk cases, and RF (blue) leads in high-risk scenarios. This demonstrates clear model specialization across risk levels.}
 \label{fig:oracle_by_risk}
 \end{figure}
@@ -380,7 +360,7 @@ Figure~\ref{fig:policy_comparison} compares the action distributions of the orac
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.48\textwidth]{figures/policy_comparison.png}
+\includegraphics[width=0.48\textwidth]{figures/policy_comparison_col.png}
 \caption{Action distribution comparison across policies. Oracle (dark gray) shows balanced selection with GB preference (31.0\%). DQN (logprob, red) is highly conservative, over-selecting Calib RF (44.0\%) and never picking LR. DQN (hybrid, blue) is more exploratory, over-selecting RF (39.5\%) but achieving higher diversity. Value labels show selection percentages.}
 \label{fig:policy_comparison}
 \end{figure}
@@ -410,7 +390,7 @@ To answer RQ3 (\textit{When does dynamic selection help?}), we evaluate performa
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.48\textwidth]{figures/sliced_performance_heatmap.png}
+\includegraphics[width=0.48\textwidth]{figures/sliced_performance_heatmap_col.png}
 \caption{Model performance by dropout risk level (heatmap). All models achieve high accuracy ($\sim$88\%, green) in low-risk scenarios. In mid-risk scenarios, all models struggle ($\sim$49-54\%, orange/red), with LR performing slightly better (54.1\%). In high-risk scenarios, all models converge to majority-class baseline (74.2\%, yellow-green). Color scale ranges from 0.4 (red) to 0.9 (dark green).}
 \label{fig:sliced_performance}
 \end{figure}
@@ -456,7 +436,7 @@ To assess whether the oracle's model selection strategy is learnable from curren
 \subsection{Diagnostic Cascade: Supervised vs. Reinforcement Learning}
 \label{subsec:diagnostic_cascade_main}
 
-The 39.1\% ceiling suggests state inadequacy, but leaves open whether RL-specific challenges (reward engineering, credit assignment, exploration) are also contributing. To isolate the root cause, we conduct a diagnostic cascade comparing supervised learning against RL.
+The 39.1\% ceiling suggests state inadequacy, but leaves open whether RL-specific challenges (reward engineering, credit assignment, exploration) are also contributing. To isolate the root cause, we propose a diagnostic cascade: a hierarchical framework we used for debugging meta-learning failures consisting of three stages: (1) learnability ceiling analysis, (2) algorithmic paradigm comparison, and (3) feature ablation.
 
 \subsubsection{Experiment 1: Behavioral Cloning}
 
@@ -538,7 +518,7 @@ Figure~\ref{fig:meta_action_dist} visualizes this distribution mismatch across 1
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.48\textwidth]{figures/action_distributions.pdf}
+\includegraphics[width=0.48\textwidth]{figures/action_distributions_full.pdf}
 \caption{Action distribution comparison between oracle and DQN policies across 16 window configurations. Oracle predominantly selects Logistic Regression (85.7\%), while DQN avoids LR entirely (0.1\%), instead favoring ensemble methods. This distribution mismatch, not reward sparsity or training instability, is the root cause of meta-learning failure.}
 \label{fig:meta_action_dist}
 \end{figure}
@@ -592,7 +572,7 @@ Our diagnostic cascade (Section~\ref{sec:learnability}) reveals that \textbf{sta
 
 \textbf{2. Temporal modeling extensions.} Our fixed 14-day windows treat all temporal contexts equivalently, leaving rich structure unexploited:
 \begin{itemize}
-    \item \textit{Progression-aware sampling:} Generate multiple samples per student at different stages (early/sustained/mid), enabling ``which model for which stage?'' analysis. Requires student-based train/test splitting to avoid leakage.
+    \item \textit{Progression-aware sampling:} Generate multiple samples per student at different course stages to test whether model selection depends on temporal context. For example: \textit{early dropout} (observe days 0--14, predict 14--28), \textit{sustained dropout} (observe 15--28, predict 28--42), and \textit{mid-course dropout} (observe 30--44, predict 44--58). This would enable ``which model for which stage?'' analysis. Requires student-based train/test splitting to avoid leakage.
     \item \textit{Modality-adaptive windows:} The 5$\times$ engagement gap (in-person: 45.4 active days vs. online: 14.0 days) suggests different optimal timescales. In-person students may tolerate longer observation for better discrimination; online learners need shorter windows for timely intervention.
     \item \textit{Milestone-aware modeling:} Sawtooth engagement patterns around deadlines suggest dropout risk varies by proximity to assessments. If course metadata becomes available, milestone-relative sampling could improve both prediction and intervention timing.
 \end{itemize}
@@ -729,7 +709,7 @@ Course instance timelines (Figure~\ref{fig:course_timelines}) reveal temporal he
 
 \begin{figure*}[t!]
 \centering
-\includegraphics[width=\textwidth]{figures/activity_heatmap_2col.pdf}
+\includegraphics[width=\textwidth]{figures/activity_heatmap_full.pdf}
 \caption{Course instance timelines showing activity intensity over calendar time. Each row represents a course instance; color intensity indicates daily event volume. Some instances show brief, intense activity (compressed semesters), while others exhibit sustained engagement (extended timelines).}
 \label{fig:course_timelines}
 \end{figure*}
